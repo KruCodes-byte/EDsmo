@@ -109,6 +109,7 @@ create table if not exists public.site_hero_slides (
   primary_href text not null default '#about',
   secondary_label text not null default '',
   secondary_href text not null default '#news',
+  display_page text not null default 'all',
   is_active boolean not null default true,
   is_default boolean not null default false,
   sort_order integer not null default 0,
@@ -117,7 +118,8 @@ create table if not exists public.site_hero_slides (
 );
 
 alter table public.site_hero_slides
-  add column if not exists is_default boolean not null default false;
+  add column if not exists is_default boolean not null default false,
+  add column if not exists display_page text not null default 'all';
 
 create index if not exists site_news_publication_idx
   on public.site_news (is_published, published_at desc);
@@ -125,6 +127,8 @@ create index if not exists site_events_calendar_idx
   on public.site_events (is_published, starts_at);
 create index if not exists site_hero_slides_active_order_idx
   on public.site_hero_slides (is_active, sort_order, created_at);
+create index if not exists site_hero_slides_page_active_order_idx
+  on public.site_hero_slides (display_page, is_active, sort_order, created_at);
 
 -- Public images for the homepage; only authenticated site admins can upload or remove them.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

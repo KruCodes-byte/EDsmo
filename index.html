@@ -42,7 +42,7 @@
     .nav-links a:hover,.nav-links a[aria-current="page"]{color:#125d99;background:#e9f2f9}
     .menu-toggle{border-radius:9px;background:#edf4f9}
     .hero{height:350px;min-height:350px;margin-top:8px;border-radius:0 0 22px 22px}
-    .hero::before{background-image:linear-gradient(90deg,#f4f8fb 0%,rgba(244,248,251,.97) 29%,rgba(244,248,251,.72) 49%,rgba(244,248,251,.04) 100%),url("img/union-campus-hero.png");filter:none;opacity:.95}
+    .hero::before{background-image:linear-gradient(90deg,#f4f8fb 0%,rgba(244,248,251,.97) 29%,rgba(244,248,251,.72) 49%,rgba(244,248,251,.04) 100%),url("img/head/hbg.png");filter:none;opacity:.95}
     .hero::after{height:34px;background:linear-gradient(180deg,rgba(220,238,250,.2),rgba(246,250,253,.94))}
     .hero-content{width:80%;padding:36px 32px 46px;transition:opacity 1s ease-in-out,transform 1s ease-in-out}.eyebrow{color:#526f89;font-size:14px;letter-spacing:.02em}
     .hero h1{color:#153f68;font-size:clamp(32px,3.3vw,42px);letter-spacing:0;white-space:nowrap}
@@ -94,13 +94,13 @@
   <style>/* Keep the homepage navbar above all page content and artwork. */.site-header{position:sticky!important;top:8px!important;z-index:2147483000!important;isolation:isolate}.site-header .nav-links{position:relative;z-index:1}.site-header .nav-menu{z-index:2147483001!important}</style>
   <style>
     /* Full-screen homepage hero with the navbar layered over the artwork. */
-    .hero{width:100%;max-width:none;height:100vh;height:100svh;min-height:680px;margin:-82px 0 0;padding-top:82px;border-radius:0}
+    .hero{width:100%;max-width:none;height:100vh;height:100svh;min-height:680px;margin:-100px 0 0;padding-top:100px;border-radius:0}
     .hero-content{width:min(76%,1120px);margin-left:clamp(48px,10vw,180px);padding:28px 32px 250px}
     .eyebrow{font-size:clamp(16px,1.2vw,20px)}
     .hero h1{font-size:clamp(38px,4.2vw,64px);white-space:normal}
     .hero-subtitle{font-size:clamp(20px,1.8vw,29px)}
     .hero .button{min-height:50px;padding:11px 24px;font-size:clamp(15px,1.1vw,18px)}
-    @media(max-width:700px){.hero{width:100%;max-width:none;height:100vh;height:100svh;min-height:620px;margin:-63px 0 0;padding-top:72px;border-radius:0;align-items:center}.hero-content{width:100%;margin-left:0;padding:28px 20px 150px}.eyebrow{font-size:15px}.hero h1{font-size:clamp(30px,7.5vw,44px)}.hero-subtitle{font-size:clamp(18px,4.5vw,23px)}.hero .button{min-height:44px;padding:10px 17px;font-size:14px}}
+    @media(max-width:700px){.hero{width:100%;max-width:none;height:100vh;height:100svh;min-height:620px;margin:-82px 0 0;padding-top:82px;border-radius:0;align-items:center}.hero-content{width:100%;margin-left:0;padding:28px 20px 150px}.eyebrow{font-size:15px}.hero h1{font-size:clamp(30px,7.5vw,44px)}.hero-subtitle{font-size:clamp(18px,4.5vw,23px)}.hero .button{min-height:44px;padding:10px 17px;font-size:14px}}
   </style>
   <link rel="stylesheet" href="site-navbar.css">
   <script src="site-navbar.js" defer></script>
@@ -108,6 +108,15 @@
     #dialogBody{color:#496d8d;line-height:1.8;overflow-wrap:anywhere}#dialogBody p{margin:0 0 12px;color:inherit}#dialogBody ul,#dialogBody ol{margin:0 0 14px;padding-left:1.5em;color:inherit}#dialogBody a{color:#126eb0;text-decoration:underline}#dialogBody img{display:block;max-width:100%;height:auto;margin:14px auto;border-radius:12px}
   </style>
   <link rel="stylesheet" href="scroll-reveal.css">
+  <style>
+    /* Static homepage hero artwork with the campus building rising into view. */
+    .hero-artwork img{content:url("img/head/hbg.png");object-fit:cover;object-position:center}
+    .hero-building{position:absolute;right:0;bottom:0;z-index:0;width:min(78vw,1380px);max-height:82%;height:auto;object-fit:contain;object-position:right bottom;pointer-events:none;animation:hero-building-pop .95s cubic-bezier(.2,.8,.25,1) both}
+    .hero-content{z-index:1;transform:translateY(-64px)}
+    @keyframes hero-building-pop{from{opacity:0;transform:translate3d(0,7vh,0) scale(.96)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @media(max-width:700px){.hero-building{right:-8vw;width:112vw;max-height:58%}.hero-content{transform:translateY(-38px)}}
+    @media(prefers-reduced-motion:reduce){.hero-building{animation:none}}
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -119,13 +128,13 @@
   </header>
   <main>
     <section id="home" class="hero" aria-labelledby="heroTitle">
-      <div class="hero-artwork" aria-hidden="true"><img id="heroImage" src="img/union-campus-hero.png" alt=""></div>
+      <div class="hero-artwork" aria-hidden="true"><img id="heroImage" src="img/head/hbg.png" alt=""></div>
+      <img class="hero-building" src="img/head/1.png" alt="" aria-hidden="true">
       <div class="hero-content">
         <p id="heroEyebrow" class="eyebrow">ยินดีต้อนรับสู่</p>
         <h1 id="heroTitle">สโมสรนิสิตคณะศึกษาศาสตร์</h1>
         <p id="heroSubtitle" class="hero-subtitle">เรียนไม่ทิ้ง ไม่หยุดนิ่งกิจกรรม</p>
         <div class="hero-actions"><a id="heroPrimary" class="button" href="#about">รู้จักสโมสรนิสิต <span aria-hidden="true">›</span></a><a id="heroSecondary" class="button outline" href="#news">ดูข่าวสารทั้งหมด <span aria-hidden="true">→</span></a></div>
-        <div id="heroDots" class="hero-dots" role="group" aria-label="เลือกภาพหน้าปก"></div>
       </div>
     </section>
 
@@ -173,12 +182,6 @@
     const thaiMonthShort = new Intl.DateTimeFormat('th-TH-u-ca-buddhist',{month:'short'});
     let newsItems = [];
     let eventItems = [];
-    const defaultSlides=[
-      {eyebrow:'ยินดีต้อนรับสู่',title:'สโมสรนิสิตคณะศึกษาศาสตร์',subtitle:'เรียนไม่ทิ้ง ไม่หยุดนิ่งกิจกรรม',primary_label:'รู้จักสโมสรนิสิต',primary_href:'#about',secondary_label:'ดูข่าวสารทั้งหมด',secondary_href:'#news',image_url:'img/union-campus-hero.png',is_default:true},
-      {eyebrow:'ข่าวสารและประกาศ',title:'ติดตามความเคลื่อนไหวของเรา',subtitle:'อัปเดตข้อมูลสำคัญจากสโมสรนิสิต',primary_label:'อ่านข่าวสาร',primary_href:'#news',secondary_label:'ดูกิจกรรม',secondary_href:'#activities',image_url:'img/union-campus-hero.png',is_default:false},
-      {eyebrow:'กิจกรรมเพื่อทุกคน',title:'เรียนรู้ เติบโต และลงมือทำ',subtitle:'มาร่วมสร้างประสบการณ์ดี ๆ ไปด้วยกัน',primary_label:'ดูกิจกรรมทั้งหมด',primary_href:'#activities',secondary_label:'เกี่ยวกับเรา',secondary_href:'#about',image_url:'img/union-campus-hero.png',is_default:false}
-    ];
-    let heroSlides=[...defaultSlides],heroIndex=0,heroTimer,heroTransitionToken=0;
     let viewMonth = new Date(new Date().getFullYear(),new Date().getMonth(),1);
     let selectedDay = new Date();
 
@@ -192,36 +195,6 @@
     function eventDate(item) { return new Date(item.starts_at); }
     function svgIcon(path) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`; }
     function emptyCard(message) { const node=document.createElement('div'); node.className='empty-state'; node.textContent=message; return node; }
-    function safeHeroHref(value,fallback){const href=String(value||'').trim();return href.startsWith('#')||(href.startsWith('/')&&!href.startsWith('//'))||/^https:\/\//i.test(href)?href:fallback;}
-    function applyHeroSlide(index){
-      if(!heroSlides.length)return;
-      heroIndex=(index+heroSlides.length)%heroSlides.length;
-      const slide=heroSlides[heroIndex],token=++heroTransitionToken,content=$('.hero-content'),image=$('#heroImage'),target=safeImage(slide.image_url,'img/union-campus-hero.png'),preload=new Image();
-      $('#heroDots').querySelectorAll('.hero-dot').forEach((dot,dotIndex)=>dot.setAttribute('aria-current',String(dotIndex===heroIndex)));
-      const updateCopy=()=>{
-        $('#heroEyebrow').textContent=slide.eyebrow||'';
-        $('#heroTitle').textContent=slide.title||'';
-        $('#heroSubtitle').textContent=slide.subtitle||'';
-        $('#heroPrimary').textContent=(slide.primary_label||'ดูรายละเอียด')+' ›';
-        $('#heroPrimary').href=safeHeroHref(slide.primary_href,'#about');
-        $('#heroSecondary').textContent=(slide.secondary_label||'ดูข่าวสาร')+' →';
-        $('#heroSecondary').href=safeHeroHref(slide.secondary_href,'#news');
-      };
-      content.classList.add('is-changing');
-      const sameImage=image.src===target;
-      if(!sameImage)image.classList.add('is-changing');
-      let ready=sameImage,revealed=false,fadeOutDone=false;
-      const reveal=()=>{
-        if(token!==heroTransitionToken||revealed||!ready||!fadeOutDone)return;
-        revealed=true;updateCopy();
-        if(!sameImage){image.src=preload.naturalWidth?preload.src:'img/union-campus-hero.png';image.onerror=()=>{image.onerror=null;image.src='img/union-campus-hero.png';};}
-        requestAnimationFrame(()=>{content.classList.remove('is-changing');image.classList.remove('is-changing');});
-      };
-      if(!sameImage){preload.onload=()=>{ready=true;reveal();};preload.onerror=()=>{ready=true;reveal();};preload.src=target;}
-      setTimeout(()=>{fadeOutDone=true;reveal();},1250);
-    }
-    function renderHeroSlides(){const dots=$('#heroDots');dots.replaceChildren();heroSlides.forEach((slide,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='hero-dot';dot.setAttribute('aria-label',`สไลด์ ${index+1}: ${slide.title||''}`);dot.addEventListener('click',()=>{applyHeroSlide(index);startHeroRotation();});dots.append(dot);});const initialIndex=heroSlides.findIndex(slide=>slide.is_default);heroIndex=initialIndex>=0?initialIndex:0;applyHeroSlide(heroIndex);startHeroRotation();}
-    function startHeroRotation(){clearInterval(heroTimer);if(heroSlides.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;heroTimer=setInterval(()=>applyHeroSlide(heroIndex+1),12500);}
 
     function openNews(item) {
       $('#dialogCategory').textContent=item.category || 'ข่าวสาร';
@@ -294,13 +267,10 @@
       });
     }
     async function loadContent() {
-      const [newsResult,eventResult,heroResult]=await Promise.all([
+      const [newsResult,eventResult]=await Promise.all([
         client.from('site_news').select('id,title,category,summary,body,image_url,published_at').eq('is_published',true).order('published_at',{ascending:false}).limit(20),
-        client.from('site_events').select('id,title,description,starts_at,ends_at,location,image_url').eq('is_published',true).gte('starts_at',new Date(new Date().getFullYear(),new Date().getMonth()-1,1).toISOString()).order('starts_at',{ascending:true}).limit(100),
-        client.from('site_hero_slides').select('eyebrow,title,subtitle,image_url,primary_label,primary_href,secondary_label,secondary_href,sort_order,is_default').eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:true})
+        client.from('site_events').select('id,title,description,starts_at,ends_at,location,image_url').eq('is_published',true).gte('starts_at',new Date(new Date().getFullYear(),new Date().getMonth()-1,1).toISOString()).order('starts_at',{ascending:true}).limit(100)
       ]);
-      if(!heroResult.error&&heroResult.data?.length)heroSlides=heroResult.data;else if(heroResult.error)console.info('Using built-in hero slides until site_hero_slides is configured.',heroResult.error.message);
-      renderHeroSlides();
       if(newsResult.error)throw newsResult.error;if(eventResult.error)throw eventResult.error;
       newsItems=newsResult.data||[];eventItems=eventResult.data||[];
       renderFeaturedNews();renderNewsDetails();renderFeaturedEvent();renderCalendar();renderSelectedEvents();

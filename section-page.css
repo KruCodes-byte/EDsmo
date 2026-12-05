@@ -30,3 +30,15 @@
 .page-dialog #pageDialogBody ul,.page-dialog #pageDialogBody ol{margin:0 0 14px;padding-left:1.5em;white-space:normal}
 .page-dialog #pageDialogBody a{color:#126eb0;text-decoration:underline}
 .page-dialog #pageDialogBody img{display:block;max-width:100%;height:auto;margin:14px auto;border-radius:12px}
+
+/* Shared automatic image slides in the news and activity page headers. */
+.news-hero,.activities-hero{isolation:isolate}
+.news-hero{background-image:linear-gradient(90deg,rgba(241,249,255,.96),rgba(241,249,255,.8) 42%,rgba(241,249,255,.18) 76%),url("img/union-campus-hero.png")}
+.activities-hero{background-image:linear-gradient(90deg,rgba(243,250,255,.96),rgba(243,250,255,.82) 42%,rgba(243,250,255,.16) 76%),url("img/union-event-group.png")}
+.header-slideshow{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.header-slideshow::after{position:absolute;inset:0;background:linear-gradient(90deg,rgba(241,249,255,.82),rgba(241,249,255,.58) 42%,rgba(241,249,255,.04) 82%);content:""}
+.header-slideshow img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:0;transform:scale(1.025);transition:opacity .8s ease,transform 5.5s ease}
+.header-slideshow img.is-active{opacity:1;transform:scale(1)}
+.news-hero-icon,.news-hero-copy,.activities-hero-copy{position:relative;z-index:1}
+.news-hero-copy{min-width:0}
+@media(prefers-reduced-motion:reduce){.header-slideshow img{transition:none}}
