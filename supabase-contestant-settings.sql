@@ -179,3 +179,28 @@ revoke all on function public.get_keyword_draw_report(uuid) from public;
 grant execute on function public.create_keyword_draw_report(uuid, uuid, integer, text, text, integer, text, text, integer, integer, jsonb) to anon, authenticated;
 grant execute on function public.save_keyword_draw_report(uuid, uuid, integer, text, text, integer, text, text, integer, integer, jsonb) to anon, authenticated;
 grant execute on function public.get_keyword_draw_report(uuid) to anon, authenticated;
+
+-- Broadcast each saved draw snapshot so the shared results page updates immediately.
+create or replace function private.broadcast_keyword_draw_report()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform realtime.broadcast_changes(
+    'keyword-event:' || new.event_id::text,
+    tg_op, tg_op, tg_table_name, tg_table_schema, new, old
+  );
+  return null;
+end;
+$$;
+
+drop trigger if exists keyword_draw_report_broadcast on public.keyword_draw_reports;
+create trigger keyword_draw_report_broadcast
+after insert or update on public.keyword_draw_reports
+for each row execute function private.broadcast_keyword_draw_report();
+
+drop policy if exists keyword_draw_share_channel_read on realtime.messages;
+drop policy if exists keyword_draw_event_channel_read on realtime.messages;
+create policy keyword_draw_event_channel_read
+  on realtime.messages for select to anon, authenticated
+  using (realtime.topic() ~ '^keyword-event:[0-9a-f-]{36}$');

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#dceeff">
+  <title>บริการนิสิต | สโมสรนิสิตคณะศึกษาศาสตร์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="section-page.css"><link rel="stylesheet" href="global-footer.css">
+  <style>
+    .services-page{background-color:#eaf5ff;background-image:linear-gradient(180deg,rgba(236,247,255,.78),rgba(227,243,255,.86)),url("img/bg.png")}
+    .services-page .page-wrap{width:min(1280px,calc(100% - 40px))}
+    .services-page .page-header{margin-bottom:0;border-radius:22px;background:rgba(255,255,255,.94)}
+    .services-page .page-nav>a[aria-current=page]{color:#125d99;background:#e9f2f9;box-shadow:none}
+    .services-main{padding-bottom:24px}
+    .services-hero{min-height:270px;margin:0;border:0;border-radius:0 0 26px 26px;background:linear-gradient(90deg,rgba(241,249,255,.98),rgba(241,249,255,.83) 38%,rgba(241,249,255,.04) 75%),url("img/union-campus-hero.png") right 46%/cover no-repeat;box-shadow:none}
+    .services-hero h1{font-size:clamp(46px,5vw,68px)}.services-hero .intro{max-width:540px}
+    .services-section{margin-top:18px;padding:22px;border:1px solid #dceafa;border-radius:22px;background:rgba(255,255,255,.88);box-shadow:0 8px 22px rgba(32,91,145,.07)}
+    .services-heading{margin-bottom:3px!important;padding-left:13px;border-left:5px solid #168be0;font:600 28px/1.3 Kanit,"IBM Plex Sans Thai",sans-serif!important}
+    .services-subheading{margin:0 0 16px 18px;color:#587895;font-size:14px}
+    .services-layout{display:block}
+    .service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .service-card{display:grid;grid-template-columns:54px minmax(0,1fr) 20px;align-items:center;gap:11px;min-height:104px;padding:12px;border:1px solid #d8e8f6;border-radius:15px;color:inherit;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(241,248,255,.9));box-shadow:0 4px 12px rgba(40,99,148,.06);text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+    .service-card:hover{transform:translateY(-2px);border-color:#9ecdf0;box-shadow:0 8px 18px rgba(40,99,148,.12)}
+    .service-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:#1477c4;background:#e0f1ff}.service-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.service-icon.randomizer-icon{background:transparent}.service-icon.randomizer-icon img{display:block;width:54px;height:42px;object-fit:contain}
+    .service-card h3{margin:0 0 4px;color:#174c7e;font:600 16px/1.35 Kanit,"IBM Plex Sans Thai",sans-serif}
+    .service-card p{margin:0;color:#5e7892;font-size:12px;line-height:1.6}
+    .service-arrow{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;color:white;background:#1688d4}.service-arrow svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .services-aside{display:flex;flex-direction:column;justify-content:space-between;min-height:100%;overflow:hidden;border:1px solid #d3e8fb;border-radius:18px;background:linear-gradient(160deg,#e7f4ff,#cfe8ff)}
+    .services-quote{padding:22px 20px 10px;color:#174c7e;text-align:center}
+    .services-quote blockquote{margin:0;font:600 22px/1.55 Kanit,"IBM Plex Sans Thai",sans-serif}
+    .services-quote p{margin:8px 0 0;color:#5382aa;font-size:12px}
+    .services-aside img{display:block;width:100%;height:180px;object-fit:cover;object-position:center 60%}
+    .services-lower{display:grid;grid-template-columns:.95fr 1.05fr;gap:16px;margin-top:18px}
+    .services-panel{padding:20px;border:1px solid #dceafa;border-radius:19px;background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(32,91,145,.06)}
+    .services-panel h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:#174c7e;font:600 23px Kanit,"IBM Plex Sans Thai",sans-serif}
+    .extra-services{margin-top:16px;padding:19px 22px;border:1px solid #dceafa;border-radius:19px;background:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(32,91,145,.05)}
+    .extra-services h2{margin:0;color:#174c7e;font:600 22px Kanit,"IBM Plex Sans Thai",sans-serif}.extra-services>p{margin:2px 0 12px;color:#69839a;font-size:12px}
+    .extra-service-grid{display:grid;grid-template-columns:1fr;gap:12px}.extra-service-grid .service-card{min-height:86px}
+    .panel-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;background:#1685cf}.panel-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .contact-options{display:grid;gap:9px}.contact-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid #e1edf7;border-radius:12px;background:#f7fbff}.contact-option b{display:block;color:#244f76;font-size:13px}.contact-option span{display:block;margin-top:2px;color:#6a839a;font-size:11px}.contact-option>span:first-child svg{width:18px;height:18px;fill:none;stroke:#1685cf;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.contact-option a{color:#1768a8;text-decoration:none}.contact-option a:hover{text-decoration:underline}
+    .service-faq details{border-bottom:1px solid #e2edf6}.service-faq details:last-child{border-bottom:0}.service-faq summary{position:relative;padding:12px 30px 12px 8px;color:#244f76;font-size:13px;font-weight:600;cursor:pointer;list-style:none}.service-faq summary::-webkit-details-marker{display:none}.service-faq summary::before{content:"›";margin-right:10px;color:#1685cf;font-size:19px}.service-faq summary::after{position:absolute;right:8px;content:"+";color:#1879b9;font-size:18px}.service-faq details[open] summary::after{content:"−"}.service-faq details p{margin:0;padding:0 12px 13px 27px;color:#617b94;font-size:12px;line-height:1.7}.service-faq a{color:#1768a8;font-weight:600}
+    @media(max-width:950px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:650px){.services-page .page-wrap{width:calc(100% - 20px)}.services-page .page-header{border-radius:16px}.services-hero{min-height:200px;border-radius:0 0 17px 17px;background-position:center,right center}.services-hero h1{font-size:42px}.services-hero .intro{font-size:13px}.services-section{margin-top:12px;padding:14px;border-radius:16px}.services-heading{font-size:23px!important}.services-subheading{margin-left:15px;font-size:12px}.service-grid{grid-template-columns:1fr;gap:8px}.service-card{grid-template-columns:46px minmax(0,1fr) 18px;min-height:82px;padding:9px;gap:9px}.service-icon{width:42px;height:42px;font-size:21px}.service-arrow{width:17px;height:17px;font-size:12px}.service-card h3{font-size:14px}.service-card p{font-size:11px}.extra-services{margin-top:12px;padding:14px;border-radius:15px}.extra-services h2{font-size:20px}.extra-service-grid{grid-template-columns:1fr;gap:8px}.services-lower{grid-template-columns:1fr;gap:11px;margin-top:12px}.services-panel{padding:15px;border-radius:15px}.services-panel h2{font-size:20px}}
+  </style>
+  <link rel="stylesheet" href="site-navbar.css">
+  <script src="site-navbar.js" defer></script>
+</head>
+<body class="services-page">
+  <header class="page-header page-wrap">
+    <a class="page-brand" href="index.html#home" aria-label="กลับหน้าหลัก"><img src="img/union-logo-crop.png" alt="EDU Student Union"></a>
+    <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-label="เปิดเมนู">☰</button>
+    <nav id="siteNav" class="page-nav" aria-label="เมนูหลัก"><a href="index.html#home">หน้าหลัก</a><a href="news.html">ข่าวสาร</a><a href="about.html">เกี่ยวกับเรา</a><a href="activities.html">กิจกรรม</a><a href="services.html" aria-current="page">บริการนิสิต</a><a href="contact.html">ติดต่อเรา</a></nav>
+  </header>
+  <main class="services-main page-wrap">
+    <section class="page-hero services-hero" aria-labelledby="servicesTitle"><div><p>สโมสรนิสิตคณะศึกษาศาสตร์ · มหาวิทยาลัยทักษิณ</p><h1 id="servicesTitle">บริการนิสิต</h1><p class="intro">ดูแล ใส่ใจ พร้อมเคียงข้างนิสิตทุกก้าวของชีวิต<br>รวมช่องทางและบริการที่นิสิตเข้าถึงได้จากสโมสร</p></div></section>
+    <section class="services-section" aria-labelledby="servicesHeading">
+      <h2 id="servicesHeading" class="services-heading">บริการของเรา</h2><p class="services-subheading">“ร่วมสนับสนุนการใช้ชีวิตในรั้วมหาวิทยาลัย”</p>
+      <div class="services-layout">
+        <div class="service-grid">
+          <a class="service-card" href="https://enroll.tsu.ac.th/public/newslist.jsp;jsessionid=4C0B2E6CBAB7169AD74856B76DA9084C"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c4 3 8 3 12 0v-5M22 9v6"/></svg></span><span><h3>ระบบทะเบียนนิสิต</h3><p>งานทะเบียนนิสิต enroll</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+          <a class="service-card" href="maintenance.html"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></span><span><h3>บริการเอกสารและคำร้อง</h3><p>สอบถามขั้นตอนการขอเอกสารและการยื่นคำร้อง</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+          <a class="service-card" href="https://holisticmed.tsu.ac.th/menu_detial.php?menu=2&mid=30"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11z"/><path d="M12 9v6M9 12h6"/></svg></span><span><h3>บริการด้านสุขภาพ</h3><p>รวบรวมช่องทางขอคำแนะนำและความช่วยเหลือ</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+          <a class="service-card" href="https://nisit.tsu.ac.th/menu.php?menu=25"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v5c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 10v5c0 1.7 3.6 3 8 3M20 10v2M4 15v4c0 1.7 3.6 3 8 3"/></svg></span><span><h3>ทุนและการสนับสนุน</h3><p>สอบถามข่าวทุนและการสนับสนุนนิสิต</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+          <a class="service-card" href="maintenance.html"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span><h3>บริการให้คำปรึกษา</h3><p>ติดต่อสโมสรเพื่อขอคำแนะนำและประสานงาน</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+          <a class="service-card" href="activities.html"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 13v5M8 21h8M9 18h6"/></svg></span><span><h3>กิจกรรมและพัฒนาศักยภาพ</h3><p>ติดตามกิจกรรมและโอกาสในการมีส่วนร่วม</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a>
+        </div>
+      </div>
+    </section>
+    <section class="extra-services" aria-labelledby="extraServicesTitle"><h2 id="extraServicesTitle">บริการเพิ่มเติม</h2><p>เครื่องมือออนไลน์สำหรับกิจกรรมของนิสิต</p><div class="extra-service-grid"><a class="service-card" href="randomizer.html"><span class="service-icon randomizer-icon" aria-hidden="true"><img src="img/logo.png" alt=""></span><span><h3>ระบบสุ่มคำ</h3><p>สุ่มคำและจับเวลา พร้อมดูผลแบบเรียลไทม์</p></span><span class="service-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span></a></div></section>
+    <div class="services-lower">
+      <section class="services-panel" aria-labelledby="serviceContactTitle"><h2 id="serviceContactTitle"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>ช่องทางการติดต่อ</h2><div class="contact-options"><div class="contact-option"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><b>สโมสรนิสิตคณะศึกษาศาสตร์</b><span>มหาวิทยาลัยทักษิณ</span></div></div><div class="contact-option"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><div><b>สอบถามเรื่องบริการ</b><span>ส่งข้อความผ่านหน้าติดต่อเรา</span></div></div><div class="contact-option"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v8h14v-8"/></svg></span><div><b><a href="contact.html">ไปหน้าติดต่อเรา</a></b><span>ดูช่องทางติดต่อและส่งคำถาม</span></div></div></div></section>
+      <section class="services-panel service-faq" aria-labelledby="serviceFaqTitle"><h2 id="serviceFaqTitle"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.9c-1.2 1-1.9 1.3-1.9 2.6M12 17h.01"/></svg></span>คำถามที่พบบ่อย (FAQ)</h2><details><summary>ขอรับบริการหรือติดต่อสโมสรได้อย่างไร?</summary><p>ส่งคำถามผ่านหน้า <a href="contact.html">ติดต่อเรา</a> พร้อมระบุเรื่องที่ต้องการสอบถาม</p></details><details><summary>ติดตามข่าวประกาศและข่าวทุนได้ที่ไหน?</summary><p>ติดตามประกาศล่าสุดได้ที่หน้า <a href="news.html">ข่าวสาร</a></p></details><details><summary>ดูกิจกรรมที่กำลังจะจัดขึ้นได้อย่างไร?</summary><p>ดูรายการและปฏิทินกิจกรรมได้ที่หน้า <a href="activities.html">กิจกรรม</a></p></details><details><summary>มีระบบสุ่มคำสำหรับใช้ในกิจกรรมหรือไม่?</summary><p>เข้าใช้งานได้ที่ <a href="randomizer.html">ระบบสุ่มคำ</a> ในส่วนบริการเพิ่มเติมด้านบน</p></details></section>
+    </div>
+  </main>
+  <footer class="global-site-footer"><div class="global-footer-inner"><a class="global-site-footer-brand" href="index.html" aria-label="กลับหน้าแรก"><img src="img/union-logo-crop.png" alt="สโมสรนิสิตคณะศึกษาศาสตร์"></a><div class="global-footer-copy"><p class="global-org">สโมสรนิสิตคณะศึกษาศาสตร์ · มหาวิทยาลัยทักษิณ</p><p class="global-copyright">© 2026 BLOOMIXDEV STUDIO</p></div><div class="global-footer-actions"><span class="global-footer-social" aria-disabled="true">Facebook</span><span class="global-footer-social" aria-disabled="true">Instagram</span><a class="global-contact-button" href="contact.html">ติดต่อเรา</a><a class="global-staff-button" href="admin.html">สำหรับเจ้าหน้าที่</a></div></div></footer>
+</body>
+</html>

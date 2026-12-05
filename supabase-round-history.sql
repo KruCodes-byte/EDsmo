@@ -173,6 +173,11 @@ begin
 end;
 $$;
 
+drop trigger if exists keyword_draw_report_broadcast on public.keyword_draw_reports;
+create trigger keyword_draw_report_broadcast
+after insert or update on public.keyword_draw_reports
+for each row execute function private.broadcast_keyword_draw_report();
+
 drop policy if exists keyword_draw_share_channel_read on realtime.messages;
 do $$
 begin

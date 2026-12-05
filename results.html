@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#092744">
   <title>ผลการสุ่มคำ | จับคำ</title>
+  <link rel="stylesheet" href="global-footer.css">
   <script src="supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 28px 16px; color: #142b43; background: #eff6fc; font: 15px Arial, sans-serif; }
+    body { margin: 0; padding: 0 0 28px; color: #142b43; background: #eff6fc; font: 15px Arial, sans-serif; }
     main { max-width: 1080px; margin: auto; padding: 24px; border: 1px solid #dce8f2; border-radius: 10px; background: white; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     h1 { margin: 0 0 5px; font-size: 25px; }
@@ -20,6 +21,8 @@
     .stats strong { display: block; margin-top: 4px; color: #123f68; font-size: 22px; }
     .round-picker { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; color: #426783; font-size: 12px; font-weight: 600; }
     .round-picker select { min-width: min(360px, 100%); height: 38px; padding: 0 10px; border: 1px solid #d7e7f3; border-radius: 5px; color: #142b43; background: white; font: inherit; font-weight: 400; }
+    .result-order { margin: 14px 0 6px; }
+    .result-order select { min-width: 230px; }
     #status { margin: 16px 0; color: #71849a; }
     #status.error { color: #b24b3a; }
     .table-wrap { overflow-x: auto; }
@@ -28,8 +31,14 @@
     th { background: #f2f8fd; }
     @media (max-width: 620px) { main { padding: 16px; } header { align-items: flex-start; flex-direction: column; } .stats { gap: 22px; } .round-picker { align-items: flex-start; flex-direction: column; } .round-picker select { width: 100%; } }
   </style>
+  <link rel="stylesheet" href="site-navbar.css">
 </head>
 <body>
+  <header class="site-header results-site-header">
+    <a class="brand" href="index.html#home" aria-label="กลับหน้าหลัก"><img src="img/union-logo-crop.png" alt="สโมสรนิสิตคณะศึกษาศาสตร์ EDU Student Union"></a>
+    <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-label="เปิดเมนู">☰</button>
+    <nav id="siteNav" class="nav-links" aria-label="เมนูหลัก"><a href="index.html#home">หน้าหลัก</a><a href="news.html">ข่าวสาร</a><a href="about.html">เกี่ยวกับเรา</a><a href="activities.html">กิจกรรม</a><a href="services.html" aria-current="page">บริการนิสิต</a><a href="contact.html">ติดต่อเรา</a></nav>
+  </header>
   <main>
     <header>
       <div><h1>ผลการสุ่มคำ</h1><div id="eventName"></div></div>
@@ -39,6 +48,9 @@
       <div>สุ่มแล้ว<strong id="drawCount">—</strong></div>
       <div>คำที่เหลือ<strong id="remainingCount">—</strong></div>
     </section>
+    <label class="round-picker result-order" for="resultOrder">เรียงลำดับผล
+      <select id="resultOrder" aria-label="เลือกลำดับการแสดงผล"><option value="oldest-first">บนลงล่าง · คำที่สุ่มก่อนอยู่บนสุด</option><option value="newest-first">ล่างขึ้นบน · คำล่าสุดอยู่ด้านบน</option></select>
+    </label>
     <label class="round-picker" for="roundSelect">เลือกดูรอบที่ผ่านมา
       <select id="roundSelect" aria-label="เลือกประวัติรอบกิจกรรม"></select>
     </label>
@@ -50,6 +62,8 @@
       </table>
     </div>
   </main>
+  <footer class="global-site-footer"><div class="global-footer-inner"><a class="global-site-footer-brand" href="index.html" aria-label="กลับหน้าแรก"><img src="img/union-logo-crop.png" alt="สโมสรนิสิตคณะศึกษาศาสตร์"></a><div class="global-footer-copy"><p class="global-org">สโมสรนิสิตคณะศึกษาศาสตร์ · มหาวิทยาลัยทักษิณ</p><p class="global-copyright">© 2026 BLOOMIXDEV STUDIO</p></div><div class="global-footer-actions"><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Facebook">Facebook</span><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Instagram">Instagram</span><a class="global-contact-button" href="contact.html">ติดต่อเรา</a><a class="global-staff-button" href="admin.html">สำหรับเจ้าหน้าที่</a></div></div></footer>
+  <script src="site-navbar.js" defer></script>
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
     (() => {
@@ -59,6 +73,14 @@
       const status = document.querySelector('#status');
       const exportButton = document.querySelector('#exportButton');
       const roundSelect = document.querySelector('#roundSelect');
+      const orderSelect = document.querySelector('#resultOrder');
+      const orderStorageKey = 'keyword-results-order';
+      let resultOrder = 'oldest-first';
+      try {
+        const savedOrder = localStorage.getItem(orderStorageKey);
+        if (savedOrder === 'newest-first') resultOrder = savedOrder;
+      } catch {}
+      orderSelect.value = resultOrder;
       let exportRows = [];
       let loading = false;
       let reloadAfterLoad = false;
@@ -71,7 +93,8 @@
       }
       function render(data) {
         lastReport = data;
-        const draws = Array.isArray(data.draws) ? data.draws : [];
+        const draws = Array.isArray(data.draws) ? [...data.draws] : [];
+        if (resultOrder === 'newest-first') draws.reverse();
         exportRows = draws.map(draw => [
           draw.drawnAt ? new Date(draw.drawnAt).toLocaleString('th-TH') : '',
           data.event_name || '',
@@ -160,6 +183,11 @@
       }
 
       roundSelect.addEventListener('change', () => loadReport(roundSelect.value));
+      orderSelect.addEventListener('change', () => {
+        resultOrder = orderSelect.value === 'newest-first' ? 'newest-first' : 'oldest-first';
+        try { localStorage.setItem(orderStorageKey, resultOrder); } catch {}
+        if (lastReport) render(lastReport);
+      });
 
       exportButton.addEventListener('click', () => {
         if (!window.XLSX) {
