@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#9edfff">
   <title>สโมสรนิสิตคณะศึกษาศาสตร์ | เรียนไม่ทิ้ง ไม่หยุดนิ่งกิจกรรม</title>
-  <link rel="icon" type="image/png" href="img/union-logo-crop.png">
+  <link rel="icon" type="image/png" href="img/golo.png?v=20261205">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -107,6 +107,7 @@
   <style>
     #dialogBody{color:#496d8d;line-height:1.8;overflow-wrap:anywhere}#dialogBody p{margin:0 0 12px;color:inherit}#dialogBody ul,#dialogBody ol{margin:0 0 14px;padding-left:1.5em;color:inherit}#dialogBody a{color:#126eb0;text-decoration:underline}#dialogBody img{display:block;max-width:100%;height:auto;margin:14px auto;border-radius:12px}
   </style>
+  <link rel="stylesheet" href="scroll-reveal.css">
 </head>
 <body>
   <header class="site-header">
@@ -310,5 +311,6 @@
     $('#closeDialog').addEventListener('click',()=>$('#newsDialog').close());$('#newsDialog').addEventListener('click',event=>{if(event.target===$('#newsDialog'))$('#newsDialog').close();});
     try{await loadContent();}catch(error){console.error('Unable to load student union content',error);$('#featuredNews').replaceChildren(emptyCard('โหลดข่าวสารไม่สำเร็จ · ตรวจสอบการตั้งค่าฐานข้อมูล'));$('#featuredEvent').replaceChildren(emptyCard('โหลดกิจกรรมไม่สำเร็จ · ตรวจสอบการตั้งค่าฐานข้อมูล'));renderCalendar();renderSelectedEvents();$('#newsDetails').replaceChildren(emptyCard('โหลดข่าวสารไม่สำเร็จ'));}
   </script>
+  <script src="scroll-reveal.js"></script>
 </body>
 </html>
