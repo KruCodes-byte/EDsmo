@@ -77,7 +77,7 @@
     .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #2699ce; box-shadow: 0 0 0 3px #dff2fc; }
     .content { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr); gap: 20px; max-width: 1180px; margin: 0 auto; align-items: start; }
     .auth-gate{width:min(480px,calc(100% - 32px));margin:clamp(24px,5vh,56px) auto;padding:30px;border:1px solid #d7e7f3;border-radius:16px;background:#fff;box-shadow:var(--shadow);text-align:center}.auth-gate[hidden],#randomizerApp[hidden]{display:none}.auth-gate img{width:68px;height:60px;object-fit:contain}.auth-gate h1{margin:10px 0 4px;font-size:25px;color:var(--forest)}.auth-gate p{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.7}.google-sign-in{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:10px 18px;border:1px solid #d5dfe9;border-radius:8px;background:#fff;color:#23394d;font-weight:600;box-shadow:0 2px 7px rgba(20,55,86,.08)}.google-sign-in:hover{background:#f6faff}.google-sign-in svg{width:19px;height:19px}.keyword-login-form{display:grid;gap:11px;margin:0 auto 17px;text-align:left}.keyword-login-form label{display:grid;gap:5px;color:#365b78;font-size:12px;font-weight:600}.keyword-login-form input{width:100%;min-height:43px;padding:9px 12px;border:1px solid #d5e2ee;border-radius:8px;background:#fff;color:#23394d}.keyword-login-submit{min-height:44px;border:0;border-radius:8px;background:#07589d;color:#fff;font-weight:600}.auth-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#8294a5;font-size:12px}.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#e3ebf2}.auth-status{min-height:20px;margin:14px 0 0!important;color:#b13c3c!important;font-size:12px!important}.auth-user-controls{display:flex;align-items:center;gap:8px}.auth-email{max-width:220px;overflow:hidden;color:#365b78;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.auth-sign-out{min-height:34px;padding:6px 10px;border:1px solid #d7e7f3;border-radius:6px;background:#fff;color:#315a78;font-size:11px}
-    .login-loading{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;background:#fff}.login-loading[hidden]{display:none}.login-loading img{display:block;width:min(100vw,560px);height:auto;max-height:100vh;object-fit:contain;object-position:center}
+    .login-loading{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;background:#fff}#loginLoading[hidden]{display:none!important;visibility:hidden;pointer-events:none}.login-loading img{display:block;width:min(100vw,560px);height:auto;max-height:100vh;object-fit:contain;object-position:center}
     .primary-column, .secondary-column { display: grid; gap: 18px; min-width: 0; }
     .draw-panel { overflow: hidden; border: 1px solid #e6ebe5; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); }
     .draw-panel-head { display: flex; justify-content: space-between; align-items: center; padding: 19px 22px; border-bottom: 1px solid #edf0ec; }
@@ -350,7 +350,7 @@
       if (window.__randomizerBooted) return;
       const loading=document.querySelector('#loginLoading');
       const gate=document.querySelector('#randomizerAuthGate');
-      if (loading) loading.hidden=true;
+      if (loading) { loading.hidden=true; loading.style.display='none'; }
       if (gate) gate.hidden=false;
       const status=document.querySelector('#authGateStatus');
       if (status) status.textContent='เชื่อมต่อระบบไม่สำเร็จหรือใช้เวลานานเกินไป กรุณารีเฟรชหน้าแล้วลองอีกครั้ง';
@@ -553,6 +553,11 @@
     const authStatus=document.querySelector('#authGateStatus');
     const loginLoading=document.querySelector('#loginLoading');
     const googleButton=document.querySelector('#googleSignInButton');
+    function setLoginLoading(visible) {
+      loginLoading.hidden=!visible;
+      loginLoading.style.display=visible?'grid':'none';
+      loginLoading.setAttribute('aria-hidden',String(!visible));
+    }
     async function withRequestTimeout(request, milliseconds, label) {
       let timeoutId;
       try {
@@ -583,19 +588,19 @@
     googleButton.addEventListener('click',async()=>{
       googleButton.disabled=true;authStatus.textContent='กำลังเปิดหน้าล็อกอิน Google…';
       const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:`${window.location.origin}${window.location.pathname}`}});
-      if(error){authStatus.textContent=`เข้าสู่ระบบไม่สำเร็จ: ${error.message}`;googleButton.disabled=false;loginLoading.hidden=true;}
+      if(error){authStatus.textContent=`เข้าสู่ระบบไม่สำเร็จ: ${error.message}`;googleButton.disabled=false;setLoginLoading(false);}
     });
     document.querySelector('#keywordLoginForm').addEventListener('submit',async event=>{
-      event.preventDefault();const submit=document.querySelector('#keywordLoginSubmit');submit.disabled=true;authStatus.textContent='กำลังตรวจสอบชื่อผู้ใช้และรหัสผ่าน…';loginLoading.hidden=false;
+      event.preventDefault();const submit=document.querySelector('#keywordLoginSubmit');submit.disabled=true;authStatus.textContent='กำลังตรวจสอบชื่อผู้ใช้และรหัสผ่าน…';setLoginLoading(true);
       try{
         const response=await fetch(`${window.SUPABASE_CONFIG.url}/functions/v1/admin-login`,{method:'POST',headers:{'Content-Type':'application/json','apikey':window.SUPABASE_CONFIG.publishableKey},body:JSON.stringify({username:document.querySelector('#keywordLoginUsername').value.trim(),password:document.querySelector('#keywordLoginPassword').value})});
         const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
         const {error}=await supabaseClient.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});if(error)throw error;
         authStatus.textContent='เข้าสู่ระบบสำเร็จ กำลังเปิดระบบสุ่มคำ…';window.location.reload();
-      }catch(error){authStatus.textContent=error instanceof TypeError||error.message==='Load failed'?'เชื่อมต่อระบบล็อกอินไม่ได้ กรุณาลองใหม่':error.message||'เข้าสู่ระบบไม่สำเร็จ';submit.disabled=false;loginLoading.hidden=true;}
+      }catch(error){authStatus.textContent=error instanceof TypeError||error.message==='Load failed'?'เชื่อมต่อระบบล็อกอินไม่ได้ กรุณาลองใหม่':error.message||'เข้าสู่ระบบไม่สำเร็จ';submit.disabled=false;setLoginLoading(false);}
     });
-    if(sessionError){authGate.hidden=false;authStatus.textContent=`ตรวจสอบบัญชีไม่สำเร็จ: ${sessionError.message}`;loginLoading.hidden=true;}
-    else if(!authenticatedUser){authGate.hidden=false;loginLoading.hidden=true;}
+    if(sessionError){authGate.hidden=false;authStatus.textContent=`ตรวจสอบบัญชีไม่สำเร็จ: ${sessionError.message}`;setLoginLoading(false);}
+    else if(!authenticatedUser){authGate.hidden=false;setLoginLoading(false);}
     else{
       authGate.hidden=false;authStatus.textContent='กำลังโหลดข้อมูลของบัญชี…';
       document.querySelector('#authUserEmail').textContent=authenticatedUser.email||'บัญชี Google';
@@ -1978,7 +1983,7 @@
         if (event.key === STORAGE_KEY) { state = loadState(); render(); }
       });
       render();
-      loginLoading.hidden=true;
+      setLoginLoading(false);
       elements.roundHistoryStatus.textContent = state.roundNumber > 1 ? 'กำลังโหลด…' : 'ยังไม่มีประวัติรอบก่อนหน้า';
       if (state.roundNumber > 1) loadRoundHistory();
       restoreBackgroundAsset();
