@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#9edfff">
   <title>สโมสรนิสิตคณะศึกษาศาสตร์ | เรียนไม่ทิ้ง ไม่หยุดนิ่งกิจกรรม</title>
-  <link rel="icon" type="image/png" href="img/golo.png?v=20261205">
+  <link rel="icon" type="image/png" href="img/golo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -117,6 +117,7 @@
     @media(max-width:700px){.hero-building{right:-8vw;width:112vw;max-height:58%}.hero-content{transform:translateY(-38px)}}
     @media(prefers-reduced-motion:reduce){.hero-building{animation:none}}
   </style>
+  <style id="social-video-embed-style">.dialog-content .page-facebook-section{margin-top:22px;padding-top:18px;border-top:1px solid #dce8f4}.dialog-content .page-facebook-section h3{margin:0 0 12px;color:#183f63;font:600 18px Kanit,"IBM Plex Sans Thai",sans-serif}.dialog-content .page-facebook-section>a{display:inline-block;margin-top:10px;color:#1768a8;font-weight:600}.social-video-frame{position:relative;width:min(100%,560px);aspect-ratio:16/9;margin:12px auto 0;overflow:hidden;border-radius:12px;background:#101820}.social-video-frame iframe{display:block;width:100%;height:100%;min-height:0!important;border:0}.social-video-frame[data-type="post"]{height:min(620px,72vh);aspect-ratio:auto;background:#f3f7fa}.social-embed-note{max-width:560px;margin:10px auto 0!important;padding:10px 13px;border:1px solid #e5d8b2;border-radius:9px;color:#735b2a!important;background:#fff9e9;font-size:12px;line-height:1.6}.social-embed-note[hidden]{display:none!important}</style>
 </head>
 <body>
   <header class="site-header">
@@ -167,12 +168,13 @@
     <section id="news-details" class="section-wrap news-detail-section" aria-labelledby="newsDetailTitle"><h2 id="newsDetailTitle">รายละเอียดข่าวสาร</h2><div id="newsDetails" class="news-detail-list" aria-live="polite"></div></section>
   </main>
   <footer id="contact" class="global-site-footer"><div class="global-footer-inner"><a class="global-site-footer-brand" href="index.html#home" aria-label="กลับหน้าแรก"><img src="img/union-logo-crop.png" alt="สโมสรนิสิตคณะศึกษาศาสตร์"></a><div class="global-footer-copy"><p class="global-org">สโมสรนิสิตคณะศึกษาศาสตร์ · มหาวิทยาลัยทักษิณ</p><p class="global-copyright">© 2026 BLOOMIXDEV STUDIO</p></div><div class="global-footer-actions"><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Facebook">Facebook</span><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Instagram">Instagram</span><a class="global-contact-button" href="contact.html">ติดต่อเรา</a><a class="global-staff-button" href="admin.html">สำหรับเจ้าหน้าที่</a></div></div></footer>
-  <dialog id="newsDialog" class="news-dialog" aria-labelledby="dialogTitle"><button id="closeDialog" class="dialog-close" type="button" aria-label="ปิด">×</button><img id="dialogImage" class="dialog-image" alt="" hidden><div class="dialog-content"><span id="dialogCategory" class="badge"></span><h2 id="dialogTitle"></h2><p id="dialogSummary"></p><div id="dialogBody"></div></div></dialog>
+  <dialog id="newsDialog" class="news-dialog" aria-labelledby="dialogTitle"><button id="closeDialog" class="dialog-close" type="button" aria-label="ปิด">×</button><img id="dialogImage" class="dialog-image" alt="" hidden><div class="dialog-content"><span id="dialogCategory" class="badge"></span><h2 id="dialogTitle"></h2><p id="dialogSummary"></p><div id="dialogBody"></div><section id="dialogSocialSection" class="page-facebook-section" hidden><h3 id="dialogSocialHeading">วิดีโอหรือโพสต์จากโซเชียล</h3><div id="dialogSocialEmbed"></div><p id="dialogSocialNote" class="social-embed-note" hidden>หาก Facebook แจ้งว่าวิดีโอฝังไม่ได้ เจ้าของโพสต์หรือข้อกำหนดด้านลิขสิทธิ์อาจไม่อนุญาตให้เล่นบนเว็บไซต์นี้ ลองเปิดวิดีโอจาก Facebook โดยตรง</p><a id="dialogSocialFallback" target="_blank" rel="noopener noreferrer">เปิดในแพลตฟอร์ม</a></section></div></dialog>
 
   <script src="supabase-config.js"></script>
   <script src="rich-text.js"></script>
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+    import { activateSocialEmbed, makeSocialEmbed } from './social-embed.js';
     const client = createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
     const $ = selector => document.querySelector(selector);
     const fallbackNewsImages = ['img/union-news-megaphone.png','img/union-news-calendar.png'];
@@ -201,10 +203,20 @@
       $('#dialogTitle').textContent=item.title;
       $('#dialogSummary').textContent=item.summary || '';
       window.renderRichText($('#dialogBody'),item.body || '');
+      const socialRoot=$('#dialogSocialEmbed'),socialSection=$('#dialogSocialSection'),socialFallback=$('#dialogSocialFallback'),socialNote=$('#dialogSocialNote');
+      socialRoot.replaceChildren();
+      const explicitSocialUrl=String(item.facebook_post_url||'').trim(),linkUrl=String(item.link_url||'').trim();
+      const socialUrl=explicitSocialUrl||(makeSocialEmbed(linkUrl,item.title)?linkUrl:'');
+      const social=socialUrl?makeSocialEmbed(socialUrl,item.title):null;
+      socialSection.hidden=!socialUrl;
+      if(social){$('#dialogSocialHeading').textContent=`${social.provider} · วิดีโอหรือโพสต์`;socialRoot.append(social.element)}
+      else if(socialUrl){$('#dialogSocialHeading').textContent='วิดีโอหรือโพสต์จากโซเชียล';const note=document.createElement('p');note.textContent='ไม่สามารถแสดงตัวอย่างในหน้านี้ได้ แต่เปิดลิงก์ด้านล่างได้';socialRoot.append(note)}
+      socialNote.hidden=social?.provider!=='Facebook';socialFallback.href=socialUrl||'#';socialFallback.textContent=social?`เปิดใน ${social.provider}`:'เปิดในแพลตฟอร์ม';socialFallback.hidden=!socialUrl;
       const image=$('#dialogImage');
       setContentImage(image,item.image_url,fallbackNewsImages[0]);
       image.hidden=!item.image_url;
       $('#newsDialog').showModal();
+      if(social)activateSocialEmbed(social.element);
     }
     function renderFeaturedNews() {
       const root=$('#featuredNews'); root.replaceChildren();
@@ -263,13 +275,13 @@
         const d=eventDate(item),row=document.createElement('article');row.className='detail-event';
         const date=document.createElement('div');date.className='detail-date';const day=document.createElement('strong');day.textContent=String(d.getDate());const month=document.createElement('span');month.textContent=`${thaiMonthShort.format(d)} ${d.getFullYear()+543}`;date.append(day,month);
         const copy=document.createElement('div');const title=document.createElement('h4');title.textContent=item.title;const summary=document.createElement('p');summary.textContent=item.description||'';const meta=document.createElement('p');meta.textContent=`${new Intl.DateTimeFormat('th-TH',{hour:'2-digit',minute:'2-digit'}).format(d)} น. · ${item.location||'ไม่ระบุสถานที่'}`;copy.append(title,summary,meta);
-        const button=document.createElement('button');button.type='button';button.className='detail-link';button.textContent='ดูรายละเอียด ›';button.addEventListener('click',()=>openNews({title:item.title,category:'กิจกรรม',summary:item.description,body:`วันและเวลา: ${new Intl.DateTimeFormat('th-TH',{dateStyle:'long',timeStyle:'short'}).format(d)} น.\nสถานที่: ${item.location||'ไม่ระบุ'}`,image_url:item.image_url}));row.append(date,copy,button);root.append(row);
+        const button=document.createElement('button');button.type='button';button.className='detail-link';button.textContent='ดูรายละเอียด ›';button.addEventListener('click',()=>openNews({title:item.title,category:'กิจกรรม',summary:item.description,body:`วันและเวลา: ${new Intl.DateTimeFormat('th-TH',{dateStyle:'long',timeStyle:'short'}).format(d)} น.\nสถานที่: ${item.location||'ไม่ระบุ'}`,image_url:item.image_url,facebook_post_url:item.facebook_post_url}));row.append(date,copy,button);root.append(row);
       });
     }
     async function loadContent() {
       const [newsResult,eventResult]=await Promise.all([
-        client.from('site_news').select('id,title,category,summary,body,image_url,published_at').eq('is_published',true).order('published_at',{ascending:false}).limit(20),
-        client.from('site_events').select('id,title,description,starts_at,ends_at,location,image_url').eq('is_published',true).gte('starts_at',new Date(new Date().getFullYear(),new Date().getMonth()-1,1).toISOString()).order('starts_at',{ascending:true}).limit(100)
+        client.from('site_news').select('id,title,category,summary,body,image_url,published_at,link_url,facebook_post_url').eq('is_published',true).order('published_at',{ascending:false}).limit(20),
+        client.from('site_events').select('id,title,description,starts_at,ends_at,location,image_url,link_label,link_url,facebook_post_url').eq('is_published',true).gte('starts_at',new Date(new Date().getFullYear(),new Date().getMonth()-1,1).toISOString()).order('starts_at',{ascending:true}).limit(100)
       ]);
       if(newsResult.error)throw newsResult.error;if(eventResult.error)throw eventResult.error;
       newsItems=newsResult.data||[];eventItems=eventResult.data||[];
@@ -278,7 +290,7 @@
     $('#prevMonth').addEventListener('click',()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()-1,1);renderCalendar();});
     $('#nextMonth').addEventListener('click',()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+1,1);renderCalendar();});
     $('#todayButton').addEventListener('click',()=>{selectedDay=new Date();viewMonth=new Date(selectedDay.getFullYear(),selectedDay.getMonth(),1);renderCalendar();renderSelectedEvents();});
-    $('#closeDialog').addEventListener('click',()=>$('#newsDialog').close());$('#newsDialog').addEventListener('click',event=>{if(event.target===$('#newsDialog'))$('#newsDialog').close();});
+    $('#closeDialog').addEventListener('click',()=>$('#newsDialog').close());$('#newsDialog').addEventListener('click',event=>{if(event.target===$('#newsDialog'))$('#newsDialog').close();});$('#newsDialog').addEventListener('close',()=>$('#dialogSocialEmbed').replaceChildren());
     try{await loadContent();}catch(error){console.error('Unable to load student union content',error);$('#featuredNews').replaceChildren(emptyCard('โหลดข่าวสารไม่สำเร็จ · ตรวจสอบการตั้งค่าฐานข้อมูล'));$('#featuredEvent').replaceChildren(emptyCard('โหลดกิจกรรมไม่สำเร็จ · ตรวจสอบการตั้งค่าฐานข้อมูล'));renderCalendar();renderSelectedEvents();$('#newsDetails').replaceChildren(emptyCard('โหลดข่าวสารไม่สำเร็จ'));}
   </script>
   <script src="scroll-reveal.js"></script>

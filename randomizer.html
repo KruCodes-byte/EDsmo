@@ -135,10 +135,6 @@
     .showcase-button { min-height: 49px; padding: 10px 13px; border: 1px solid #dfe5df; border-radius: 6px; color: var(--forest); background: white; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .showcase-button:hover:not(:disabled) { background: #f3f7f2; }
     .showcase-button:disabled { cursor: not-allowed; opacity: .45; }
-    .wheel-sound-button { min-height: 49px; min-width: 98px; padding: 10px 12px; border: 1px solid #dfe5df; border-radius: 6px; color: var(--forest); background: white; font-size: 12px; font-weight: 600; }
-    .wheel-sound-button.is-muted { color: #7a8580; background: #f3f5f2; }
-    .wheel-sound-fullscreen { position: fixed; top: 18px; right: 18px; z-index: 40; min-height: 42px; min-width: 104px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.42); border-radius: 6px; color: white; background: rgba(5,20,35,.72); font: inherit; font-size: 12px; font-weight: 600; backdrop-filter: blur(8px); }
-    .wheel-sound-fullscreen.is-muted { opacity: .72; }
     .showcase-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 7vh 6vw 11vh; overflow: hidden; border: 0; color: var(--showcase-color, var(--lime)); background-color: var(--forest-deep); background-image: radial-gradient(ellipse at 50% 42%, rgba(63,168,221,.18), transparent 58%), linear-gradient(135deg, #071e36 0%, #124f7e 56%, #061a30 100%); text-align: center; cursor: pointer; opacity: 0; transition: opacity .55s cubic-bezier(.22,.61,.36,1); }
     .showcase-overlay.is-screen-visible { opacity: 1; }
     .showcase-overlay.is-screen-exiting { opacity: 0; pointer-events: none; }
@@ -499,10 +495,6 @@
               <div class="image-actions"><span id="introMediaStatus" class="image-status">ยังไม่ได้เลือกไฟล์</span><button id="chooseIntroMediaButton" class="small-button" type="button">เลือกรูป/GIF</button><button id="clearIntroMediaButton" class="small-button" type="button" disabled>ล้าง</button></div>
             </div>
             <input id="introMediaInput" class="sr-only" type="file" accept="image/png,image/gif,image/jpeg,.png,.gif,.jpg,.jpeg">
-            <div class="customize-row">
-              <span class="customize-label">เสียงรอบล้อ</span>
-              <button id="wheelSoundButton" class="small-button" type="button" aria-pressed="true">เปิดเสียงวงล้อ</button>
-            </div>
           </section>
         </aside>
       </div>
@@ -532,7 +524,6 @@
       <span id="showcaseWord" class="showcase-word"></span>
     </span>
   </button>
-  <button id="wheelSoundFullscreenButton" class="wheel-sound-fullscreen" type="button" aria-pressed="true" hidden>เปิดเสียงวงล้อ</button>
   <section id="stopwatchPanel" class="stopwatch-panel" aria-label="นาฬิกาจับเวลา" hidden>
     <output id="stopwatchDisplay" class="stopwatch-display" aria-live="off">00.00.00</output>
     <div class="stopwatch-actions">
@@ -621,7 +612,6 @@
       let wheelNoiseSource = null;
       let wheelNoiseGain = null;
       let wheelNoiseFilter = null;
-      let wheelTickTimer = null;
 
       const elements = {
         eventName: document.querySelector('#eventName'), remainingCount: document.querySelector('#remainingCount'),
@@ -634,7 +624,7 @@
         wordSpeed: document.querySelector('#wordSpeed'), wordSpeedValue: document.querySelector('#wordSpeedValue'),
         timerRevealHint: document.querySelector('#timerRevealHint'),
         timerRevealModeInputs: [...document.querySelectorAll('input[name="timerRevealMode"]')], afterTimerModeInputs: [...document.querySelectorAll('input[name="afterTimerMode"]')],
-        showcaseButton: document.querySelector('#showcaseButton'), wheelSoundButton: document.querySelector('#wheelSoundButton'), wheelSoundFullscreenButton: document.querySelector('#wheelSoundFullscreenButton'), showcaseOverlay: document.querySelector('#showcaseOverlay'),
+        showcaseButton: document.querySelector('#showcaseButton'), showcaseOverlay: document.querySelector('#showcaseOverlay'),
         showcaseWord: document.querySelector('#showcaseWord'), showcaseColor: document.querySelector('#showcaseColor'),
         showcaseRecipient: document.querySelector('#showcaseRecipient'), showRecipientWithKeyword: document.querySelector('#showRecipientWithKeyword'),
         stopwatchPanel: document.querySelector('#stopwatchPanel'), stopwatchDisplay: document.querySelector('#stopwatchDisplay'),
@@ -699,7 +689,7 @@
           } else restored.timerDurationMs = saved.timerDurationMs;
           delete restored.timerMinutes;
           delete restored.timerUnit;
-          if (typeof restored.wheelSoundEnabled !== 'boolean') restored.wheelSoundEnabled = true;
+          restored.wheelSoundEnabled = true;
           return restored;
         } catch { return structuredClone(initialState); }
       }
@@ -709,15 +699,6 @@
         catch { showToast('บันทึกข้อมูลไม่สำเร็จ พื้นที่จัดเก็บอาจเต็ม'); }
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer=setTimeout(()=>{cloudSaveTimer=null;saveUserState(structuredClone(state));},700);
-      }
-
-      function syncWheelSoundButtons() {
-        [elements.wheelSoundButton, elements.wheelSoundFullscreenButton].forEach(button => {
-          if (!button) return;
-          button.setAttribute('aria-pressed', String(state.wheelSoundEnabled));
-          button.textContent = state.wheelSoundEnabled ? 'เปิดเสียงวงล้อ' : 'ปิดเสียงวงล้อ';
-          button.classList.toggle('is-muted', !state.wheelSoundEnabled);
-        });
       }
 
       async function ensureWheelAudio() {
@@ -749,24 +730,25 @@
         wheelNoiseFilter.connect(wheelNoiseGain);
         wheelNoiseGain.connect(context.destination);
         wheelNoiseSource.start();
-        wheelTickTimer = setInterval(() => {
-          if (!wheelAudioContext || !state.wheelSoundEnabled) return;
-          const oscillator = wheelAudioContext.createOscillator();
-          const tickGain = wheelAudioContext.createGain();
-          oscillator.type = 'triangle';
-          oscillator.frequency.value = 180 + Math.random() * 90;
-          tickGain.gain.setValueAtTime(0.018, wheelAudioContext.currentTime);
-          tickGain.gain.exponentialRampToValueAtTime(0.001, wheelAudioContext.currentTime + 0.025);
-          oscillator.connect(tickGain);
-          tickGain.connect(wheelAudioContext.destination);
-          oscillator.start();
-          oscillator.stop(wheelAudioContext.currentTime + 0.03);
-        }, 85);
+      }
+
+      function playWheelTick() {
+        const context = wheelAudioContext;
+        if (!context || context.state !== 'running' || !state.wheelSoundEnabled) return;
+        const oscillator = context.createOscillator();
+        const tickGain = context.createGain();
+        const now = context.currentTime;
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(210 + Math.random() * 70, now);
+        tickGain.gain.setValueAtTime(0.016, now);
+        tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        oscillator.connect(tickGain);
+        tickGain.connect(context.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.04);
       }
 
       async function stopWheelSound() {
-        if (wheelTickTimer) clearInterval(wheelTickTimer);
-        wheelTickTimer = null;
         if (wheelNoiseSource) {
           try { wheelNoiseSource.stop(); } catch (_) {}
           try { wheelNoiseSource.disconnect(); } catch (_) {}
@@ -774,14 +756,6 @@
         wheelNoiseSource = null;
         wheelNoiseFilter = null;
         wheelNoiseGain = null;
-      }
-
-      function toggleWheelSound() {
-        state.wheelSoundEnabled = !state.wheelSoundEnabled;
-        persist();
-        syncWheelSoundButtons();
-        if (!state.wheelSoundEnabled) stopWheelSound();
-        else if (showcaseMode === 'rolling') startWheelSound();
       }
 
       function getReportSnapshot() {
@@ -1275,6 +1249,7 @@
         const word = state.remaining[index];
         rollingId = word.id;
         elements.showcaseWord.textContent = word.text;
+        playWheelTick();
       }
 
       async function startShowcase() {
@@ -1304,7 +1279,6 @@
         elements.showcaseOverlay.hidden = false;
         void elements.showcaseOverlay.offsetWidth;
         elements.showcaseOverlay.classList.add('is-screen-visible');
-        elements.wheelSoundFullscreenButton.hidden = false;
         showcaseMode = 'ready';
         try {
           if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
@@ -1342,6 +1316,9 @@
       }
 
       function beginShowcaseRoll() {
+        // Unlock the browser audio context during the Space/click gesture, even if
+        // the intro image needs a short fade before the word reel begins.
+        void ensureWheelAudio();
         const waitForCoverFade = showcaseMode === 'ready'
           && introMediaObjectUrl
           && !elements.introMediaImage.hidden;
@@ -1655,7 +1632,6 @@
         clearTimeout(showcaseCloseTimer);
         showcaseCloseTimer = setTimeout(() => {
           if (showcaseMode !== 'closing') return;
-          elements.wheelSoundFullscreenButton.hidden = true;
           elements.showcaseOverlay.hidden = true;
           elements.showcaseOverlay.classList.remove('is-screen-exiting');
           showcaseMode = 'closed';
@@ -1781,8 +1757,6 @@
       elements.stopwatchToggle.addEventListener('click', toggleStopwatch);
       elements.stopwatchReset.addEventListener('click', resetStopwatch);
       elements.stopwatchSave.addEventListener('click', finishStopwatch);
-      elements.wheelSoundButton.addEventListener('click', toggleWheelSound);
-      elements.wheelSoundFullscreenButton.addEventListener('click', toggleWheelSound);
       document.addEventListener('keydown', event => {
         if (showcaseMode === 'closed' || showcaseMode === 'closing') return;
         if (event.key === 'Escape') {

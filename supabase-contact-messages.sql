@@ -18,7 +18,7 @@ create index if not exists site_contact_messages_unread_idx
 alter table public.site_contact_messages enable row level security;
 revoke all on table public.site_contact_messages from public, anon, authenticated;
 grant insert on table public.site_contact_messages to anon, authenticated;
-grant select, update on table public.site_contact_messages to authenticated;
+grant select, update, delete on table public.site_contact_messages to authenticated;
 
 drop policy if exists site_contact_messages_public_insert on public.site_contact_messages;
 create policy site_contact_messages_public_insert
@@ -40,6 +40,11 @@ create policy site_contact_messages_admin_update
   on public.site_contact_messages for update to authenticated
   using ((select private.is_site_admin()))
   with check ((select private.is_site_admin()));
+
+drop policy if exists site_contact_messages_admin_delete on public.site_contact_messages;
+create policy site_contact_messages_admin_delete
+  on public.site_contact_messages for delete to authenticated
+  using ((select private.is_site_admin()));
 
 -- Enable realtime updates when the Supabase project has the standard publication.
 do $$

@@ -7,12 +7,82 @@ grant usage on schema private to anon, authenticated;
 create table if not exists public.site_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
   username text,
+  is_primary boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 alter table public.site_admins add column if not exists username text;
+alter table public.site_admins add column if not exists is_primary boolean not null default false;
+update public.site_admins admins
+set is_primary = true
+where exists (select 1 from auth.users users where users.id = admins.user_id and lower(users.email) = 'edsmotsuweb@gmail.com');
+create unique index if not exists site_admins_single_primary_idx
+  on public.site_admins (is_primary) where is_primary;
 create unique index if not exists site_admins_username_ci_idx
   on public.site_admins (lower(username)) where username is not null;
+
+create or replace function private.mark_primary_site_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from auth.users users where users.id = new.user_id and lower(users.email) = 'edsmotsuweb@gmail.com') then
+    new.is_primary := true;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.mark_primary_site_admin() from public, anon, authenticated;
+drop trigger if exists site_admins_mark_primary on public.site_admins;
+create trigger site_admins_mark_primary
+before insert or update of user_id on public.site_admins
+for each row execute function private.mark_primary_site_admin();
+
+-- Keep a hard database-side limit even if concurrent requests try to add admins.
+create or replace function private.enforce_site_admin_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(7419206);
+  if (select count(*) from public.site_admins) >= 4 then
+    raise exception 'จำนวนผู้ดูแลระบบเต็มแล้ว (สูงสุด 4 บัญชี)' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.enforce_site_admin_limit() from public, anon, authenticated;
+drop trigger if exists site_admins_limit_four on public.site_admins;
+create trigger site_admins_limit_four
+before insert on public.site_admins
+for each row execute function private.enforce_site_admin_limit();
+
+-- The designated account is the permanent primary administrator.
+create or replace function private.protect_primary_site_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.is_primary then
+    raise exception 'ไม่สามารถลบบัญชีแอดมินหลักได้' using errcode = '23514';
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function private.protect_primary_site_admin() from public, anon, authenticated;
+drop trigger if exists site_admins_protect_primary on public.site_admins;
+create trigger site_admins_protect_primary
+before delete on public.site_admins
+for each row execute function private.protect_primary_site_admin();
 
 -- Internal lookup used only by the admin-login Edge Function (service_role).
 -- The function never returns this mapping to browser clients.
@@ -148,6 +218,7 @@ alter table public.site_about_content enable row level security;
 
 revoke all on table public.site_admins from public, anon, authenticated;
 grant select on table public.site_admins to authenticated;
+grant select, insert on table public.site_admins to service_role;
 revoke all on table public.site_news, public.site_events, public.site_hero_slides, public.site_committees, public.site_about_content from public, anon, authenticated;
 grant select on table public.site_news, public.site_events, public.site_hero_slides, public.site_committees, public.site_about_content to anon, authenticated;
 grant insert, update, delete on table public.site_news, public.site_events, public.site_hero_slides, public.site_committees, public.site_about_content to authenticated;
