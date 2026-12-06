@@ -1180,7 +1180,6 @@
         elements.wordSpeedValue.textContent = `${Math.round(1000 / state.wordSpeedMs)} คำ/วินาที`;
         elements.afterTimerModeInputs.forEach(input => { input.checked = input.value === state.afterTimerMode; });
         elements.showRecipientWithKeyword.checked = state.showRecipientWithKeyword;
-        syncWheelSoundButtons();
         elements.timerDuration.value = formatStopwatchTime(state.timerDurationMs);
         elements.timerDuration.disabled = state.timerMode !== 'down';
         elements.drawButton.disabled = state.remaining.length === 0;
