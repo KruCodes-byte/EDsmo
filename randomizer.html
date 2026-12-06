@@ -629,7 +629,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, showRecipientWithKeyword: false, wheelSoundEnabled: true, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -639,6 +639,7 @@
       let introFadeTimer = null;
       let showcaseMode = 'closed';
       let rollingTimer = null;
+      let wheelAudioContext = null;
       let showcaseTransitionTimer = null;
       let showcaseCloseTimer = null;
       let rollingId = null;
@@ -652,11 +653,6 @@
       let reportSyncTimer = null;
       let reportCreatePromise = null;
       let qrCodeLibraryPromise = null;
-      let wheelAudioContext = null;
-      let wheelNoiseSource = null;
-      let wheelNoiseGain = null;
-      let wheelNoiseFilter = null;
-
       const elements = {
         eventName: document.querySelector('#eventName'), remainingCount: document.querySelector('#remainingCount'),
         roundNameInput: document.querySelector('#roundNameInput'),
@@ -733,7 +729,7 @@
           } else restored.timerDurationMs = saved.timerDurationMs;
           delete restored.timerMinutes;
           delete restored.timerUnit;
-          restored.wheelSoundEnabled = true;
+          delete restored.wheelSoundEnabled;
           return restored;
         } catch { return structuredClone(initialState); }
       }
@@ -743,63 +739,6 @@
         catch { showToast('บันทึกข้อมูลไม่สำเร็จ พื้นที่จัดเก็บอาจเต็ม'); }
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer=setTimeout(()=>{cloudSaveTimer=null;saveUserState(structuredClone(state));},700);
-      }
-
-      async function ensureWheelAudio() {
-        if (!state.wheelSoundEnabled) return false;
-        const AudioContextType = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextType) return false;
-        if (!wheelAudioContext) wheelAudioContext = new AudioContextType();
-        if (wheelAudioContext.state === 'suspended') await wheelAudioContext.resume();
-        return true;
-      }
-
-      async function startWheelSound() {
-        await stopWheelSound();
-        if (!await ensureWheelAudio()) return;
-        const context = wheelAudioContext;
-        const noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let index = 0; index < data.length; index++) data[index] = Math.random() * 2 - 1;
-        wheelNoiseSource = context.createBufferSource();
-        wheelNoiseSource.buffer = noiseBuffer;
-        wheelNoiseSource.loop = true;
-        wheelNoiseFilter = context.createBiquadFilter();
-        wheelNoiseFilter.type = 'bandpass';
-        wheelNoiseFilter.frequency.value = 720;
-        wheelNoiseFilter.Q.value = 0.7;
-        wheelNoiseGain = context.createGain();
-        wheelNoiseGain.gain.value = 0.026;
-        wheelNoiseSource.connect(wheelNoiseFilter);
-        wheelNoiseFilter.connect(wheelNoiseGain);
-        wheelNoiseGain.connect(context.destination);
-        wheelNoiseSource.start();
-      }
-
-      function playWheelTick() {
-        const context = wheelAudioContext;
-        if (!context || context.state !== 'running' || !state.wheelSoundEnabled) return;
-        const oscillator = context.createOscillator();
-        const tickGain = context.createGain();
-        const now = context.currentTime;
-        oscillator.type = 'triangle';
-        oscillator.frequency.setValueAtTime(210 + Math.random() * 70, now);
-        tickGain.gain.setValueAtTime(0.016, now);
-        tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-        oscillator.connect(tickGain);
-        tickGain.connect(context.destination);
-        oscillator.start(now);
-        oscillator.stop(now + 0.04);
-      }
-
-      async function stopWheelSound() {
-        if (wheelNoiseSource) {
-          try { wheelNoiseSource.stop(); } catch (_) {}
-          try { wheelNoiseSource.disconnect(); } catch (_) {}
-        }
-        wheelNoiseSource = null;
-        wheelNoiseFilter = null;
-        wheelNoiseGain = null;
       }
 
       function getReportSnapshot() {
@@ -1292,7 +1231,32 @@
         const word = state.remaining[index];
         rollingId = word.id;
         elements.showcaseWord.textContent = word.text;
-        playWheelTick();
+        playWordRollTick();
+      }
+
+      function prepareWordRollAudio() {
+        if (!wheelAudioContext) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) wheelAudioContext = new AudioContextClass();
+        }
+        if (wheelAudioContext?.state === 'suspended') wheelAudioContext.resume().catch(() => {});
+      }
+
+      function playWordRollTick() {
+        if (!wheelAudioContext || wheelAudioContext.state !== 'running') return;
+        const now = wheelAudioContext.currentTime;
+        const oscillator = wheelAudioContext.createOscillator();
+        const gain = wheelAudioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, now);
+        oscillator.frequency.exponentialRampToValueAtTime(540, now + 0.035);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+        oscillator.connect(gain);
+        gain.connect(wheelAudioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.05);
       }
 
       async function startShowcase() {
@@ -1359,9 +1323,7 @@
       }
 
       function beginShowcaseRoll() {
-        // Unlock the browser audio context during the Space/click gesture, even if
-        // the intro image needs a short fade before the word reel begins.
-        void ensureWheelAudio();
+        prepareWordRollAudio();
         const waitForCoverFade = showcaseMode === 'ready'
           && introMediaObjectUrl
           && !elements.introMediaImage.hidden;
@@ -1381,7 +1343,6 @@
           elements.introMediaImage.classList.remove('is-fading-out', 'is-fading-in', 'is-visible');
           showcaseMode = 'rolling';
           elements.showcaseOverlay.classList.add('is-rolling');
-          startWheelSound();
           rollingIndex = -1;
           elements.showcaseOverlay.setAttribute('aria-live', 'off');
           elements.showcaseOverlay.setAttribute('aria-label', 'คำที่กำลังหมุน กด Space เพื่อหยุด กด Escape เพื่อออก');
@@ -1416,7 +1377,6 @@
           elements.showcaseOverlay.classList.toggle('is-time-large', state.timerLayout === 'time-large');
           elements.showcaseOverlay.classList.add('is-timing');
           showcaseMode = 'timing';
-          stopWheelSound();
           elements.showcaseOverlay.setAttribute('aria-label', `แสดงเวลาสำหรับคำ ${elements.showcaseWord.textContent} กด Space เพื่อเริ่มจับเวลา`);
           requestAnimationFrame(() => requestAnimationFrame(() => elements.stopwatchPanel.classList.add('timer-visible')));
         };
@@ -1605,7 +1565,6 @@
         clearInterval(rollingTimer);
         rollingTimer = null;
         elements.showcaseOverlay.classList.remove('is-rolling');
-        stopWheelSound();
         finishShowcaseRoll();
       }
 
@@ -1649,7 +1608,6 @@
       function closeShowcase() {
         if (showcaseMode === 'closed' || showcaseMode === 'closing') return;
         showcaseMode = 'closing';
-        stopWheelSound();
         clearTimeout(showcaseTransitionTimer);
         showcaseTransitionTimer = null;
         clearTimeout(stopwatchControlsTimer);
