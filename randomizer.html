@@ -347,14 +347,15 @@
   <div id="loginLoading" class="login-loading" role="status" aria-label="กำลังเข้าสู่ระบบ"><img src="VDO/load.gif" alt="กำลังเข้าสู่ระบบ"></div>
   <script>
     window.setTimeout(() => {
-      if (window.__randomizerBooted) return;
       const loading=document.querySelector('#loginLoading');
       const gate=document.querySelector('#randomizerAuthGate');
-      if (loading) { loading.hidden=true; loading.style.display='none'; }
+      const app=document.querySelector('#randomizerApp');
+      if (loading) { loading.hidden=true; loading.style.display='none'; loading.setAttribute('aria-hidden','true'); }
+      if (app && !app.hidden) return;
       if (gate) gate.hidden=false;
       const status=document.querySelector('#authGateStatus');
       if (status) status.textContent='เชื่อมต่อระบบไม่สำเร็จหรือใช้เวลานานเกินไป กรุณารีเฟรชหน้าแล้วลองอีกครั้ง';
-    }, 15000);
+    }, 30000);
   </script>
   <div id="randomizerApp" hidden>
   <div class="app-shell">
