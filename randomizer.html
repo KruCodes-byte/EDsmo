@@ -1245,25 +1245,20 @@
       function playWordRollTick() {
         if (!wheelAudioContext || wheelAudioContext.state !== 'running') return;
         const now = wheelAudioContext.currentTime;
-        const sampleRate = wheelAudioContext.sampleRate;
-        const buffer = wheelAudioContext.createBuffer(1, Math.ceil(sampleRate * 0.035), sampleRate);
-        const samples = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-        const noise = wheelAudioContext.createBufferSource();
-        noise.buffer = buffer;
-        const filter = wheelAudioContext.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1900, now);
-        filter.Q.setValueAtTime(0.8, now);
-        const gain = wheelAudioContext.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.42, now + 0.002);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(wheelAudioContext.destination);
-        noise.start(now);
-        noise.stop(now + 0.035);
+        // Two inharmonic partials make a bright, bell-like ping.
+        [[1760, 0.16], [2637, 0.07]].forEach(([frequency, volume]) => {
+          const oscillator = wheelAudioContext.createOscillator();
+          const gain = wheelAudioContext.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(frequency, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          oscillator.connect(gain);
+          gain.connect(wheelAudioContext.destination);
+          oscillator.start(now);
+          oscillator.stop(now + 0.23);
+        });
       }
 
       async function startShowcase() {
