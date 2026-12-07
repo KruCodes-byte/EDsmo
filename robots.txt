@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://edsmotsu.com/sitemap.xml
