@@ -160,7 +160,7 @@
     @keyframes timer-heartbeat { 0%, 100% { opacity: 1; } 10% { opacity: .35; } 20% { opacity: 1; } 32% { opacity: .28; } 46%, 75% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .stopwatch-display.is-countdown-expired { animation: none; opacity: 1; } }
     .showcase-word { transition: opacity .42s cubic-bezier(.22,.61,.36,1), filter .12s ease; will-change: opacity, filter; }
-    .showcase-overlay.is-rolling .showcase-word { filter: none; text-shadow: none; }
+    .showcase-overlay.is-rolling .showcase-word { filter: blur(var(--showcase-blur, 1.5px)); text-shadow: none; }
     .showcase-word.is-fading-out { opacity: 0; }
     .showcase-word.is-fading-in { animation: keyword-fade-in .42s ease both; }
     @keyframes keyword-fade-in { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -460,6 +460,20 @@
               <div class="speed-range-labels"><span>เร็ว</span><span>ช้า</span></div>
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="motionBlur">ความเบลอขณะสุ่ม <output id="motionBlurValue" for="motionBlur">1.5 px</output></label>
+              <input id="motionBlur" type="range" min="0" max="6" step="0.5" value="1.5" aria-label="ปรับความเบลอขณะสุ่ม">
+              <div class="speed-range-labels"><span>คมชัด</span><span>เบลอมาก</span></div>
+            </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="rollSound">เสียงระหว่างสุ่มคำ</label>
+              <select id="rollSound" aria-label="เลือกรูปแบบเสียงระหว่างสุ่มคำ">
+                <option value="low-bell">กระดิ่งเสียงต่ำ</option>
+                <option value="high-bell">กระดิ่งเสียงใส</option>
+                <option value="wood-click">เสียงกริ๊ก</option>
+                <option value="double-chime">กระดิ่งสองจังหวะ</option>
+              </select>
+            </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
               <span class="customize-label">การแสดงคำกับเวลา</span>
               <div class="timer-layout-options" role="radiogroup" aria-label="การแสดงคำกับเวลา">
                 <label class="timer-mode-option"><input type="radio" name="timerRevealMode" value="together" checked>แสดงพร้อมกัน</label>
@@ -630,7 +644,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 1.5, rollSound: 'low-bell', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -663,6 +677,8 @@
         sessionLabel: document.querySelector('#sessionLabel'), drawButton: document.querySelector('#drawButton'),
         timerModeInputs: [...document.querySelectorAll('input[name="timerMode"]')], timerLayoutInputs: [...document.querySelectorAll('input[name="timerLayout"]')], timerDuration: document.querySelector('#timerDuration'),
         wordSpeed: document.querySelector('#wordSpeed'), wordSpeedValue: document.querySelector('#wordSpeedValue'),
+        motionBlur: document.querySelector('#motionBlur'), motionBlurValue: document.querySelector('#motionBlurValue'),
+        rollSound: document.querySelector('#rollSound'),
         timerRevealHint: document.querySelector('#timerRevealHint'),
         timerRevealModeInputs: [...document.querySelectorAll('input[name="timerRevealMode"]')], afterTimerModeInputs: [...document.querySelectorAll('input[name="afterTimerMode"]')],
         showcaseButton: document.querySelector('#showcaseButton'), showcaseOverlay: document.querySelector('#showcaseOverlay'),
@@ -720,6 +736,9 @@
           if (!['together', 'separate'].includes(restored.timerRevealMode)) restored.timerRevealMode = initialState.timerRevealMode;
           if (!Number.isFinite(Number(restored.wordSpeedMs))) restored.wordSpeedMs = initialState.wordSpeedMs;
           restored.wordSpeedMs = Math.min(250, Math.max(10, Math.round(Number(restored.wordSpeedMs) / 5) * 5));
+          if (!Number.isFinite(Number(restored.motionBlurPx))) restored.motionBlurPx = initialState.motionBlurPx;
+          restored.motionBlurPx = Math.min(6, Math.max(0, Math.round(Number(restored.motionBlurPx) * 2) / 2));
+          if (!['low-bell', 'high-bell', 'wood-click', 'double-chime'].includes(restored.rollSound)) restored.rollSound = initialState.rollSound;
           if (!['intro', 'continue'].includes(restored.afterTimerMode)) restored.afterTimerMode = initialState.afterTimerMode;
           if (!Number.isFinite(saved.timerDurationMs) || saved.timerDurationMs <= 0) {
             const legacyTimerValue = Number(restored.timerMinutes);
@@ -1118,6 +1137,10 @@
           : 'แสดงคำก่อน กดอีกครั้งเพื่อแสดงเวลา แล้วกดอีกครั้งเพื่อเริ่มจับเวลา';
         elements.wordSpeed.value = state.wordSpeedMs;
         elements.wordSpeedValue.textContent = `${Math.round(1000 / state.wordSpeedMs)} คำ/วินาที`;
+        elements.motionBlur.value = state.motionBlurPx;
+        elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
+        elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
+        elements.rollSound.value = state.rollSound;
         elements.afterTimerModeInputs.forEach(input => { input.checked = input.value === state.afterTimerMode; });
         elements.showRecipientWithKeyword.checked = state.showRecipientWithKeyword;
         elements.timerDuration.value = formatStopwatchTime(state.timerDurationMs);
@@ -1246,20 +1269,47 @@
       function playWordRollTick() {
         if (!wheelAudioContext || wheelAudioContext.state !== 'running') return;
         const now = wheelAudioContext.currentTime;
-        // Two inharmonic partials make a bright, bell-like ping.
-        [[1760, 0.16], [2637, 0.07]].forEach(([frequency, volume]) => {
+        const playBell = (partials, startAt = now, decay = 0.22) => partials.forEach(([frequency, volume]) => {
           const oscillator = wheelAudioContext.createOscillator();
           const gain = wheelAudioContext.createGain();
           oscillator.type = 'sine';
-          oscillator.frequency.setValueAtTime(frequency, now);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(volume, now + 0.003);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          oscillator.frequency.setValueAtTime(frequency, startAt);
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + decay);
           oscillator.connect(gain);
           gain.connect(wheelAudioContext.destination);
-          oscillator.start(now);
-          oscillator.stop(now + 0.23);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + decay + 0.01);
         });
+        if (state.rollSound === 'high-bell') {
+          playBell([[1046.5, 0.12], [1568, 0.05]], now, 0.18);
+        } else if (state.rollSound === 'wood-click') {
+          const sampleRate = wheelAudioContext.sampleRate;
+          const buffer = wheelAudioContext.createBuffer(1, Math.ceil(sampleRate * 0.035), sampleRate);
+          const samples = buffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+          const noise = wheelAudioContext.createBufferSource();
+          const filter = wheelAudioContext.createBiquadFilter();
+          const gain = wheelAudioContext.createGain();
+          noise.buffer = buffer;
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1250, now);
+          filter.Q.setValueAtTime(0.9, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(wheelAudioContext.destination);
+          noise.start(now);
+          noise.stop(now + 0.035);
+        } else if (state.rollSound === 'double-chime') {
+          playBell([[784, 0.1], [1174.7, 0.04]], now, 0.18);
+          playBell([[659.3, 0.09], [988, 0.035]], now + 0.085, 0.2);
+        } else {
+          playBell([[659.3, 0.16], [988, 0.07]], now, 0.24);
+        }
       }
 
       async function startShowcase() {
@@ -1911,6 +1961,16 @@
           clearInterval(rollingTimer);
           rollingTimer = setInterval(rollNextWord, state.wordSpeedMs);
         }
+      });
+      elements.motionBlur.addEventListener('input', event => {
+        state.motionBlurPx = Math.min(6, Math.max(0, Number(event.target.value) || 0));
+        elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
+        elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
+        persist();
+      });
+      elements.rollSound.addEventListener('change', event => {
+        state.rollSound = event.target.value;
+        persist();
       });
       elements.afterTimerModeInputs.forEach(input => input.addEventListener('change', () => {
         if (!input.checked) return;
