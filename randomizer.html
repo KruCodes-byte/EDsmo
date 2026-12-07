@@ -488,6 +488,12 @@
                 <option value="high-bell">กระดิ่งเสียงใส</option>
                 <option value="wood-click">เสียงกริ๊ก</option>
                 <option value="double-chime">กระดิ่งสองจังหวะ</option>
+                <option value="glass-bell">ระฆังแก้ว</option>
+                <option value="soft-bell">กระดิ่งนุ่ม</option>
+                <option value="rising-chime">กระดิ่งไล่โน้ต</option>
+                <option value="music-box">กล่องดนตรี</option>
+                <option value="celesta">ระฆังใสสูง</option>
+                <option value="warm-chord">กระดิ่งประสานนุ่ม</option>
               </select>
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
@@ -756,7 +762,7 @@
           if (!Number.isFinite(Number(restored.motionBlurPx))) restored.motionBlurPx = initialState.motionBlurPx;
           restored.motionBlurPx = Math.min(24, Math.max(8, Math.round(Number(restored.motionBlurPx))));
           if (typeof restored.wordFrameEnabled !== 'boolean') restored.wordFrameEnabled = initialState.wordFrameEnabled;
-          if (!['low-bell', 'high-bell', 'wood-click', 'double-chime'].includes(restored.rollSound)) restored.rollSound = initialState.rollSound;
+          if (!['low-bell', 'high-bell', 'wood-click', 'double-chime', 'glass-bell', 'soft-bell', 'rising-chime', 'music-box', 'celesta', 'warm-chord'].includes(restored.rollSound)) restored.rollSound = initialState.rollSound;
           if (!['intro', 'continue'].includes(restored.afterTimerMode)) restored.afterTimerMode = initialState.afterTimerMode;
           if (!Number.isFinite(saved.timerDurationMs) || saved.timerDurationMs <= 0) {
             const legacyTimerValue = Number(restored.timerMinutes);
@@ -1304,6 +1310,21 @@
         });
         if (state.rollSound === 'high-bell') {
           playBell([[1046.5, 0.12], [1568, 0.05]], now, 0.18);
+        } else if (state.rollSound === 'glass-bell') {
+          playBell([[1318.5, 0.09], [1976, 0.035], [2637, 0.012]], now, 0.3);
+        } else if (state.rollSound === 'soft-bell') {
+          playBell([[587.3, 0.1], [880, 0.04]], now, 0.16);
+        } else if (state.rollSound === 'rising-chime') {
+          playBell([[523.3, 0.09], [784, 0.035]], now, 0.13);
+          playBell([[659.3, 0.08], [988, 0.03]], now + 0.06, 0.15);
+        } else if (state.rollSound === 'music-box') {
+          const notes = [523.3, 587.3, 659.3, 784, 880, 987.8];
+          const note = notes[Math.floor(Math.random() * notes.length)];
+          playBell([[note, 0.1], [note * 2, 0.025]], now, 0.28);
+        } else if (state.rollSound === 'celesta') {
+          playBell([[1174.7, 0.085], [1568, 0.04], [2093, 0.015]], now, 0.28);
+        } else if (state.rollSound === 'warm-chord') {
+          playBell([[392, 0.09], [587.3, 0.05], [784, 0.025]], now, 0.24);
         } else if (state.rollSound === 'wood-click') {
           const sampleRate = wheelAudioContext.sampleRate;
           const buffer = wheelAudioContext.createBuffer(1, Math.ceil(sampleRate * 0.035), sampleRate);
