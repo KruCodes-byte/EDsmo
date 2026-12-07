@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="global-footer.css">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="supabase-config.js"></script>
   <style>
@@ -159,14 +158,25 @@
     .stopwatch-display.is-countdown-expired { color: #ff3030; text-shadow: 0 0 18px rgba(255,48,48,.55); animation: timer-heartbeat 1.2s ease-in-out infinite; }
     @keyframes timer-heartbeat { 0%, 100% { opacity: 1; } 10% { opacity: .35; } 20% { opacity: 1; } 32% { opacity: .28; } 46%, 75% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .stopwatch-display.is-countdown-expired { animation: none; opacity: 1; } }
-    .showcase-word { transition: opacity .42s cubic-bezier(.22,.61,.36,1), filter .12s ease; will-change: opacity, filter; }
-    .showcase-overlay.is-rolling .showcase-word { filter: blur(var(--showcase-blur, 1.5px)); text-shadow: none; }
+    .showcase-word { transition: opacity .42s cubic-bezier(.22,.61,.36,1); will-change: opacity; }
+    .showcase-word-text { display: inline-block; }
+    .showcase-overlay.is-rolling .showcase-word-text { filter: blur(var(--showcase-blur, 12px)); text-shadow: none; animation: rolling-word-jitter .09s steps(2, end) infinite; }
+    .showcase-overlay.has-word-frame .showcase-word { display: grid; place-items: center; width: min(92vw, 1100px); height: min(42vh, 360px); max-width: 100%; max-height: 56vh; padding: 18px 24px; overflow: hidden; border: 3px solid currentColor; border-radius: 0; box-shadow: 0 0 22px rgba(140,231,245,.22); }
+    .showcase-overlay.has-word-frame:not(.is-rolling):not(.is-timing):not(.is-word-selected) .showcase-word { border-color: transparent; box-shadow: none; }
+    .showcase-overlay.has-word-frame .showcase-word.is-fading-in { animation: frame-fade-in .42s ease both; }
+    @keyframes frame-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .showcase-overlay.has-word-frame.is-timing .showcase-stage { position: fixed; top: 50%; left: 50%; width: calc(100vw - 40px); min-height: 0; gap: 0; transform: translate(-50%, -50%); }
+    .showcase-overlay.has-word-frame.is-timing + .stopwatch-panel .stopwatch-display { top: 84%; }
+    .showcase-overlay.has-word-frame.is-timing.is-time-large + .stopwatch-panel .stopwatch-display { font-size: clamp(52px, 13vw, 160px); }
+    .showcase-overlay.has-word-frame.is-timing.is-time-large .showcase-word { height: min(42vh, 360px); max-height: 56vh; }
+    @keyframes rolling-word-jitter { 0% { transform: translate(-2px, 1px) scale(1.015); } 50% { transform: translate(2px, -1px) scale(.99); } 100% { transform: translate(0, 0) scale(1.01); } }
     .showcase-word.is-fading-out { opacity: 0; }
     .showcase-word.is-fading-in { animation: keyword-fade-in .42s ease both; }
     @keyframes keyword-fade-in { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @media (prefers-reduced-motion: reduce) {
       .showcase-overlay, .stopwatch-display, .showcase-word, .stopwatch-actions { transition-duration: .01ms !important; }
       .showcase-word.is-fading-in { animation-duration: .01ms; }
+      .showcase-overlay.is-rolling .showcase-word-text { animation: none; }
     }
     .stopwatch-actions { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 25; display: flex; gap: 6px; padding: 5px; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; background: rgba(10,24,20,.38); opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; pointer-events: none; }
     .stopwatch-panel.controls-visible .stopwatch-actions, .stopwatch-panel:focus-within .stopwatch-actions { opacity: 1; transform: none; pointer-events: auto; }
@@ -247,6 +257,9 @@
       .showcase-overlay.is-timing.is-time-large .showcase-stage { top: 23%; width: calc(100vw - 28px); min-height: 14vh; }
       .showcase-overlay.is-timing.is-time-large .showcase-word { max-height: 12vh; font-size: clamp(20px, 5vw, 30px); }
       .showcase-overlay.is-timing.is-time-large + .stopwatch-panel .stopwatch-display { top: 54%; font-size: clamp(52px, 18vw, 128px); }
+      .showcase-overlay.has-word-frame.is-timing.is-time-large .showcase-stage { top: 50%; min-height: 0; }
+      .showcase-overlay.has-word-frame.is-timing.is-time-large + .stopwatch-panel .stopwatch-display { top: 84%; }
+      .showcase-overlay.has-word-frame.is-timing.is-time-large .showcase-word { height: min(42vh, 360px); max-height: 56vh; }
       .stopwatch-actions { justify-content: center; gap: 4px; }
       .stopwatch-button { min-height: 30px; padding-inline: 7px; font-size: 10px; }
     }
@@ -268,21 +281,21 @@
     body { position:relative;isolation:isolate;background:#edf4ff; }
     body::before { position:fixed;inset:0;z-index:-1;content:"";background:#edf4ff url("img/med-dashboard-bg.png") center top / cover no-repeat;pointer-events:none; }
     .app-shell { grid-template-columns: 268px minmax(0, 1fr); }
-    .sidebar { position: sticky; top: 0; height: 100vh; padding: 24px 17px 18px; color: var(--ink); background: rgba(244,248,255,.93); border-right: 1px solid rgba(180,203,239,.7); box-shadow: 4px 0 24px rgba(37,78,142,.06); }
-    .brand { gap: 9px; padding: 13px 10px 17px; border: 1px solid #e1eaf9; border-radius: 13px; background: rgba(255,255,255,.92); box-shadow: 0 5px 18px rgba(41,84,146,.07); }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 10; width: 268px; height: 100vh; overflow-y: auto; scrollbar-width: none; padding: 24px 17px 18px; color: #fff; background: linear-gradient(180deg,#1268c4 0%,#08458f 100%); border-right: 1px solid rgba(9,49,105,.35); box-shadow: 4px 0 24px rgba(37,78,142,.14); }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .brand { gap: 9px; padding: 13px 10px 17px; border: 1px solid rgba(255,255,255,.28); border-radius: 13px; color: #fff; background: rgba(255,255,255,.12); box-shadow: 0 5px 18px rgba(4,42,99,.15); }
     .brand-mark { flex-basis: 61px; width: 61px; height: 54px; }
-    .brand-name { color: #0b3472; font-size: 17px; }
-    .brand-caption { color: #6680ad; }
-    .side-label { color: #54709e; }
-    .event-input { border-color: #d2e0f5; border-radius: 9px; color: var(--ink); background: white; }
-    .event-input::placeholder { color: #8296b8; }
-    .side-rule { background: #dce7f8; }
-    .side-stat { border-bottom: 1px solid #e5edf9; color: #415f91; }
-    .side-stat strong { color: #0b3c86; }
-    .side-button { border-color: #d5e2f6; border-radius: 9px; color: #164486; background: rgba(255,255,255,.82); }
-    .side-button:hover { border-color: #9ebbe9; background: white; }
-    .side-button .arrow, .sidebar-footer { color: #738bad; }
-    .main { padding: 27px clamp(20px, 2.5vw, 38px) 42px; }
+    .brand-name { color: #fff; font-size: 17px; }
+    .brand-caption, .side-label { color: #d1e6ff; }
+    .event-input { border-color: rgba(255,255,255,.38); border-radius: 9px; color: #fff; background: rgba(4,40,91,.28); }
+    .event-input::placeholder { color: #d1e6ff; }
+    .side-rule { background: rgba(255,255,255,.24); }
+    .side-stat { border-bottom: 1px solid rgba(255,255,255,.18); color: #e4f1ff; }
+    .side-stat strong { color: #fff; }
+    .side-button { border-color: rgba(255,255,255,.3); border-radius: 9px; color: #fff; background: rgba(255,255,255,.1); }
+    .side-button:hover { border-color: rgba(255,255,255,.66); background: rgba(255,255,255,.2); }
+    .side-button .arrow, .sidebar-footer { color: #d1e6ff; }
+    .main { grid-column: 2; padding: 27px clamp(20px, 2.5vw, 38px) 42px; }
     .topbar { max-width: 1480px; margin-bottom: 23px; padding: 5px 2px 18px; border-bottom: 1px solid rgba(171,196,236,.6); }
     .eyebrow { color: #5775a3; letter-spacing: .015em; }
     h1 { color: #0c3474; font-size: 32px; }
@@ -324,16 +337,16 @@
     .toast { background: #0b326e; }
     @media (max-width: 900px) {
       .app-shell { grid-template-columns: 214px minmax(0, 1fr); }
-      .sidebar { padding-inline: 14px; }
+      .sidebar { width: 214px; padding-inline: 14px; }
       .content { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 620px) {
       body { background-size: auto 100vh; background-position: center top; background-attachment: scroll; }
       .app-shell { display: block; }
-      .sidebar { position: static; height: auto; padding: 12px 15px; border-right: 0; border-bottom: 1px solid #dce7f8; }
+      .sidebar { position: sticky; top: 0; bottom: auto; left: auto; z-index: 30; width: auto; height: auto; max-height: 82px; overflow: hidden; padding: 12px 15px; border-right: 0; border-bottom: 1px solid rgba(9,49,105,.35); }
       .brand { display: inline-flex; padding: 4px 8px; border: 0; box-shadow: none; background: transparent; }
       .brand-mark { flex-basis: 55px; width: 55px; height: 44px; }
-      .main { padding: 20px 13px 30px; }
+      .main { grid-column: auto; padding: 20px 13px 30px; }
       .topbar { align-items: flex-start; margin-bottom: 18px; }
       h1 { font-size: 25px; }
       .content { grid-template-columns: minmax(0, 1fr); }
@@ -379,7 +392,6 @@
         <button id="resetButton" class="side-button" type="button"><span>เริ่มรอบใหม่</span><span class="arrow" aria-hidden="true">↻</span></button>
         <button id="clearButton" class="side-button" type="button"><span>ล้างคลังคำทั้งหมด</span><span class="arrow" aria-hidden="true">×</span></button>
       </div>
-      <div class="sidebar-footer">คลังคำและการตั้งค่าแยกตามบัญชี<br>ซิงก์ข้อมูลผ่านบัญชี Google</div>
     </aside>
 
     <main class="main">
@@ -460,9 +472,13 @@
               <div class="speed-range-labels"><span>เร็ว</span><span>ช้า</span></div>
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
-              <label class="customize-label" for="motionBlur">ความเบลอขณะสุ่ม <output id="motionBlurValue" for="motionBlur">1.5 px</output></label>
-              <input id="motionBlur" type="range" min="0" max="6" step="0.5" value="1.5" aria-label="ปรับความเบลอขณะสุ่ม">
-              <div class="speed-range-labels"><span>คมชัด</span><span>เบลอมาก</span></div>
+              <label class="customize-label" for="motionBlur">ความเบลอขณะสุ่ม <output id="motionBlurValue" for="motionBlur">12 px</output></label>
+              <input id="motionBlur" type="range" min="8" max="24" step="1" value="12" aria-label="ปรับความเบลอขณะสุ่ม">
+              <div class="speed-range-labels"><span>เบลอน้อย</span><span>เบลอมาก</span></div>
+            </div>
+            <div class="customize-row">
+              <label class="customize-label" for="wordFrameEnabled">กรอบสี่เหลี่ยมรอบคำ</label>
+              <input id="wordFrameEnabled" type="checkbox" aria-label="แสดงกรอบสี่เหลี่ยมรอบคำในหน้าสุ่ม">
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
               <label class="customize-label" for="rollSound">เสียงระหว่างสุ่มคำ</label>
@@ -528,7 +544,6 @@
       </div>
     </main>
   </div>
-  <footer class="global-site-footer"><div class="global-footer-inner"><a class="global-site-footer-brand" href="index.html" aria-label="กลับหน้าแรก"><img src="img/union-logo-crop.png" alt="สโมสรนิสิตคณะศึกษาศาสตร์"></a><div class="global-footer-copy"><p class="global-org">สโมสรนิสิตคณะศึกษาศาสตร์ · มหาวิทยาลัยทักษิณ</p><p class="global-copyright">© 2026 BLOOMIXDEV STUDIO</p></div><div class="global-footer-actions"><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Facebook">Facebook</span><span class="global-footer-social" aria-disabled="true" title="ยังไม่ได้ตั้งค่าลิงก์ Instagram">Instagram</span><a class="global-contact-button" href="contact.html">ติดต่อเรา</a><a class="global-staff-button" href="admin.html">สำหรับเจ้าหน้าที่</a></div></div></footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareDialogTitle">
     <h2 id="shareDialogTitle">ลิงก์แชร์ผลการสุ่ม</h2>
@@ -549,7 +564,7 @@
     <span id="showcaseStage" class="showcase-stage">
       <img id="showcaseIntroImage" class="showcase-intro-image" alt="" hidden>
       <span id="showcaseRecipient" class="showcase-recipient" hidden></span>
-      <span id="showcaseWord" class="showcase-word"></span>
+      <span id="showcaseWord" class="showcase-word"><span id="showcaseWordText" class="showcase-word-text"></span></span>
     </span>
   </button>
   <section id="stopwatchPanel" class="stopwatch-panel" aria-label="นาฬิกาจับเวลา" hidden>
@@ -644,7 +659,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 1.5, rollSound: 'low-bell', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, wordFrameEnabled: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -678,11 +693,12 @@
         timerModeInputs: [...document.querySelectorAll('input[name="timerMode"]')], timerLayoutInputs: [...document.querySelectorAll('input[name="timerLayout"]')], timerDuration: document.querySelector('#timerDuration'),
         wordSpeed: document.querySelector('#wordSpeed'), wordSpeedValue: document.querySelector('#wordSpeedValue'),
         motionBlur: document.querySelector('#motionBlur'), motionBlurValue: document.querySelector('#motionBlurValue'),
+        wordFrameEnabled: document.querySelector('#wordFrameEnabled'),
         rollSound: document.querySelector('#rollSound'),
         timerRevealHint: document.querySelector('#timerRevealHint'),
         timerRevealModeInputs: [...document.querySelectorAll('input[name="timerRevealMode"]')], afterTimerModeInputs: [...document.querySelectorAll('input[name="afterTimerMode"]')],
         showcaseButton: document.querySelector('#showcaseButton'), showcaseOverlay: document.querySelector('#showcaseOverlay'),
-        showcaseWord: document.querySelector('#showcaseWord'), showcaseColor: document.querySelector('#showcaseColor'),
+        showcaseWord: document.querySelector('#showcaseWord'), showcaseWordText: document.querySelector('#showcaseWordText'), showcaseColor: document.querySelector('#showcaseColor'),
         showcaseRecipient: document.querySelector('#showcaseRecipient'), showRecipientWithKeyword: document.querySelector('#showRecipientWithKeyword'),
         stopwatchPanel: document.querySelector('#stopwatchPanel'), stopwatchDisplay: document.querySelector('#stopwatchDisplay'),
         stopwatchToggle: document.querySelector('#stopwatchToggle'), stopwatchReset: document.querySelector('#stopwatchReset'),
@@ -737,7 +753,8 @@
           if (!Number.isFinite(Number(restored.wordSpeedMs))) restored.wordSpeedMs = initialState.wordSpeedMs;
           restored.wordSpeedMs = Math.min(250, Math.max(10, Math.round(Number(restored.wordSpeedMs) / 5) * 5));
           if (!Number.isFinite(Number(restored.motionBlurPx))) restored.motionBlurPx = initialState.motionBlurPx;
-          restored.motionBlurPx = Math.min(6, Math.max(0, Math.round(Number(restored.motionBlurPx) * 2) / 2));
+          restored.motionBlurPx = Math.min(24, Math.max(8, Math.round(Number(restored.motionBlurPx))));
+          if (typeof restored.wordFrameEnabled !== 'boolean') restored.wordFrameEnabled = initialState.wordFrameEnabled;
           if (!['low-bell', 'high-bell', 'wood-click', 'double-chime'].includes(restored.rollSound)) restored.rollSound = initialState.rollSound;
           if (!['intro', 'continue'].includes(restored.afterTimerMode)) restored.afterTimerMode = initialState.afterTimerMode;
           if (!Number.isFinite(saved.timerDurationMs) || saved.timerDurationMs <= 0) {
@@ -1140,6 +1157,8 @@
         elements.motionBlur.value = state.motionBlurPx;
         elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
         elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
+        elements.wordFrameEnabled.checked = state.wordFrameEnabled;
+        elements.showcaseOverlay.classList.toggle('has-word-frame', state.wordFrameEnabled);
         elements.rollSound.value = state.rollSound;
         elements.afterTimerModeInputs.forEach(input => { input.checked = input.value === state.afterTimerMode; });
         elements.showRecipientWithKeyword.checked = state.showRecipientWithKeyword;
@@ -1254,7 +1273,7 @@
         rollingIndex = index;
         const word = state.remaining[index];
         rollingId = word.id;
-        elements.showcaseWord.textContent = word.text;
+        elements.showcaseWordText.textContent = word.text;
         playWordRollTick();
       }
 
@@ -1305,10 +1324,11 @@
           noise.start(now);
           noise.stop(now + 0.035);
         } else if (state.rollSound === 'double-chime') {
-          playBell([[784, 0.1], [1174.7, 0.04]], now, 0.18);
-          playBell([[659.3, 0.09], [988, 0.035]], now + 0.085, 0.2);
+          playBell([[784, 0.09], [1174.7, 0.035]], now, 0.1);
+          playBell([[659.3, 0.08], [988, 0.03]], now + 0.045, 0.12);
         } else {
-          playBell([[659.3, 0.16], [988, 0.07]], now, 0.24);
+          playBell([[523.3, 0.12], [784, 0.055]], now, 0.12);
+          playBell([[440, 0.09], [659.3, 0.04]], now + 0.05, 0.13);
         }
       }
 
@@ -1321,7 +1341,8 @@
         elements.stopwatchPanel.classList.remove('controls-visible');
         elements.showcaseOverlay.classList.remove('is-timing');
         elements.showcaseOverlay.classList.remove('is-rolling');
-        elements.showcaseWord.textContent = '';
+        elements.showcaseOverlay.classList.remove('is-word-selected');
+        elements.showcaseWordText.textContent = '';
         elements.showcaseWord.classList.remove('is-fading-in', 'is-fading-out');
         elements.introMediaImage.classList.remove('is-fading-out', 'is-fading-in', 'is-visible');
         elements.introMediaImage.hidden = !introMediaObjectUrl;
@@ -1377,6 +1398,7 @@
 
       function beginShowcaseRoll() {
         prepareWordRollAudio();
+        elements.showcaseOverlay.classList.remove('is-word-selected');
         const waitForCoverFade = showcaseMode === 'ready'
           && introMediaObjectUrl
           && !elements.introMediaImage.hidden;
@@ -1430,7 +1452,7 @@
           elements.showcaseOverlay.classList.toggle('is-time-large', state.timerLayout === 'time-large');
           elements.showcaseOverlay.classList.add('is-timing');
           showcaseMode = 'timing';
-          elements.showcaseOverlay.setAttribute('aria-label', `แสดงเวลาสำหรับคำ ${elements.showcaseWord.textContent} กด Space เพื่อเริ่มจับเวลา`);
+          elements.showcaseOverlay.setAttribute('aria-label', `แสดงเวลาสำหรับคำ ${elements.showcaseWordText.textContent} กด Space เพื่อเริ่มจับเวลา`);
           requestAnimationFrame(() => requestAnimationFrame(() => elements.stopwatchPanel.classList.add('timer-visible')));
         };
         if (state.timerRevealMode === 'separate') fadeKeywordOut(showTimer, true);
@@ -1447,6 +1469,7 @@
         clearTimeout(introFadeTimer);
         introFadeTimer = null;
         showcaseMode = 'toIntro';
+        elements.showcaseOverlay.classList.remove('is-word-selected');
         elements.showcaseWord.classList.remove('is-fading-in');
         elements.showcaseWord.classList.add('is-fading-out');
         elements.stopwatchPanel.classList.remove('controls-visible');
@@ -1468,7 +1491,7 @@
           elements.stopwatchPanel.classList.remove('controls-visible', 'timer-visible');
           elements.showcaseOverlay.classList.remove('is-timing');
           elements.showcaseWord.classList.remove('is-fading-out');
-          elements.showcaseWord.textContent = '';
+          elements.showcaseWordText.textContent = '';
           elements.showcaseRecipient.textContent = '';
           elements.showcaseRecipient.hidden = true;
           elements.introMediaImage.classList.remove('is-fading-out', 'is-fading-in');
@@ -1623,6 +1646,7 @@
 
       function finishShowcaseRoll() {
         showcaseMode = 'selected';
+        elements.showcaseOverlay.classList.add('is-word-selected');
         resetStopwatch();
         elements.stopwatchPanel.hidden = true;
         elements.stopwatchPanel.classList.remove('controls-visible', 'timer-visible');
@@ -1642,7 +1666,7 @@
         persist();
         render();
         scheduleSharedReportSave();
-        elements.showcaseWord.textContent = word.text;
+        elements.showcaseWordText.textContent = word.text;
         elements.showcaseRecipient.textContent = word.recipientId;
         elements.showcaseRecipient.hidden = !state.showRecipientWithKeyword;
         fadeKeywordIn();
@@ -1661,6 +1685,7 @@
       function closeShowcase() {
         if (showcaseMode === 'closed' || showcaseMode === 'closing') return;
         showcaseMode = 'closing';
+        elements.showcaseOverlay.classList.remove('is-word-selected');
         clearTimeout(showcaseTransitionTimer);
         showcaseTransitionTimer = null;
         clearTimeout(stopwatchControlsTimer);
@@ -1963,9 +1988,14 @@
         }
       });
       elements.motionBlur.addEventListener('input', event => {
-        state.motionBlurPx = Math.min(6, Math.max(0, Number(event.target.value) || 0));
+        state.motionBlurPx = Math.min(24, Math.max(8, Number(event.target.value) || 8));
         elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
         elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
+        persist();
+      });
+      elements.wordFrameEnabled.addEventListener('change', event => {
+        state.wordFrameEnabled = event.target.checked;
+        elements.showcaseOverlay.classList.toggle('has-word-frame', state.wordFrameEnabled);
         persist();
       });
       elements.rollSound.addEventListener('change', event => {
