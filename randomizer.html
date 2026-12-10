@@ -160,9 +160,9 @@
     @media (prefers-reduced-motion: reduce) { .stopwatch-display.is-countdown-expired { animation: none; opacity: 1; } }
     .showcase-word { transition: opacity .42s cubic-bezier(.22,.61,.36,1); will-change: opacity; }
     .showcase-word-text { display: inline-block; }
-    .showcase-overlay.is-rolling .showcase-word-text { filter: blur(var(--showcase-blur, 12px)); text-shadow: none; animation: rolling-word-jitter .09s steps(2, end) infinite; }
-    .showcase-overlay.has-word-frame .showcase-word { display: grid; place-items: center; width: min(92vw, 1100px); height: min(42vh, 360px); max-width: 100%; max-height: 56vh; padding: 18px 24px; overflow: hidden; border: 3px solid currentColor; border-radius: 0; box-shadow: 0 0 22px rgba(140,231,245,.22); }
-    .showcase-overlay.has-word-frame:not(.is-rolling):not(.is-timing):not(.is-word-selected) .showcase-word { border-color: transparent; box-shadow: none; }
+    .showcase-overlay.is-rolling .showcase-word-text { filter: blur(var(--showcase-blur, 12px)); text-shadow: 0 4px 16px var(--showcase-word-shadow, rgba(0,0,0,.65)); animation: rolling-word-jitter .09s steps(2, end) infinite; }
+    .showcase-overlay.has-word-frame .showcase-word { display: grid; place-items: center; width: min(92vw, 1100px); height: min(42vh, 360px); max-width: 100%; max-height: 56vh; padding: 18px 24px; overflow: hidden; border: 3px solid currentColor; border-radius: 24px; background-color: var(--showcase-frame-fill, rgba(22,122,198,.35)); box-shadow: 0 0 22px rgba(140,231,245,.22); }
+    .showcase-overlay.has-word-frame:not(.is-rolling):not(.is-timing):not(.is-word-selected) .showcase-word { border-color: transparent; background-color: transparent; box-shadow: none; }
     .showcase-overlay.has-word-frame .showcase-word.is-fading-in { animation: frame-fade-in .42s ease both; }
     @keyframes frame-fade-in { from { opacity: 0; } to { opacity: 1; } }
     .showcase-overlay.has-word-frame.is-timing .showcase-stage { position: fixed; top: 50%; left: 50%; width: calc(100vw - 40px); min-height: 0; gap: 0; transform: translate(-50%, -50%); }
@@ -477,9 +477,23 @@
               <input id="motionBlur" type="range" min="8" max="24" step="1" value="12" aria-label="ปรับความเบลอขณะสุ่ม">
               <div class="speed-range-labels"><span>เบลอน้อย</span><span>เบลอมาก</span></div>
             </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="rollingShadow">เงาดำของคำขณะสุ่ม <output id="rollingShadowValue" for="rollingShadow">65%</output></label>
+              <input id="rollingShadow" type="range" min="0" max="100" step="5" value="65" aria-label="ปรับความเข้มเงาดำของคำขณะสุ่ม">
+              <div class="speed-range-labels"><span>ไม่มีเงา</span><span>เงาเข้ม</span></div>
+            </div>
             <div class="customize-row">
               <label class="customize-label" for="wordFrameEnabled">กรอบสี่เหลี่ยมรอบคำ</label>
               <input id="wordFrameEnabled" type="checkbox" aria-label="แสดงกรอบสี่เหลี่ยมรอบคำในหน้าสุ่ม">
+            </div>
+            <div class="customize-row">
+              <label class="customize-label" for="frameFillColor">สีพื้นกรอบ</label>
+              <div class="color-control"><span id="frameFillColorValue">#1768C4</span><input id="frameFillColor" class="color-input" type="color" value="#1768c4" aria-label="เลือกสีพื้นกรอบ"></div>
+            </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="frameFillOpacity">ความเข้มสีพื้น <output id="frameFillOpacityValue" for="frameFillOpacity">100%</output></label>
+              <input id="frameFillOpacity" type="range" min="0" max="100" step="5" value="100" aria-label="ปรับความเข้มสีพื้นกรอบ">
+              <div class="speed-range-labels"><span>ไม่เข้ม</span><span>เข้ม</span></div>
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
               <label class="customize-label" for="rollSound">เสียงระหว่างสุ่มคำ</label>
@@ -539,6 +553,9 @@
             <div class="customize-row">
               <span class="customize-label">ภาพพื้นหลัง</span>
               <div class="image-actions"><span id="backgroundStatus" class="image-status">ยังไม่ได้เลือกรูป</span><button id="chooseBackgroundButton" class="small-button" type="button">เลือกรูป</button><button id="clearBackgroundButton" class="small-button" type="button" disabled>ล้าง</button></div>
+            </div>
+            <div class="customize-row">
+              <label class="show-recipient-option"><input id="dimShowcaseBackground" type="checkbox">หรี่ภาพพื้นหลัง</label>
             </div>
             <input id="backgroundInput" class="sr-only" type="file" accept="image/png,image/gif,image/jpeg,.png,.gif,.jpg,.jpeg">
             <div class="customize-row">
@@ -666,7 +683,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, wordFrameEnabled: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, rollingShadowOpacity: 65, wordFrameEnabled: false, frameFillColor: '#1768c4', frameFillOpacity: 100, dimShowcaseBackground: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -700,7 +717,11 @@
         timerModeInputs: [...document.querySelectorAll('input[name="timerMode"]')], timerLayoutInputs: [...document.querySelectorAll('input[name="timerLayout"]')], timerDuration: document.querySelector('#timerDuration'),
         wordSpeed: document.querySelector('#wordSpeed'), wordSpeedValue: document.querySelector('#wordSpeedValue'),
         motionBlur: document.querySelector('#motionBlur'), motionBlurValue: document.querySelector('#motionBlurValue'),
+        rollingShadow: document.querySelector('#rollingShadow'), rollingShadowValue: document.querySelector('#rollingShadowValue'),
         wordFrameEnabled: document.querySelector('#wordFrameEnabled'),
+        frameFillColor: document.querySelector('#frameFillColor'), frameFillColorValue: document.querySelector('#frameFillColorValue'),
+        frameFillOpacity: document.querySelector('#frameFillOpacity'), frameFillOpacityValue: document.querySelector('#frameFillOpacityValue'),
+        dimShowcaseBackground: document.querySelector('#dimShowcaseBackground'),
         rollSound: document.querySelector('#rollSound'),
         timerRevealHint: document.querySelector('#timerRevealHint'),
         timerRevealModeInputs: [...document.querySelectorAll('input[name="timerRevealMode"]')], afterTimerModeInputs: [...document.querySelectorAll('input[name="afterTimerMode"]')],
@@ -761,7 +782,14 @@
           restored.wordSpeedMs = Math.min(250, Math.max(10, Math.round(Number(restored.wordSpeedMs) / 5) * 5));
           if (!Number.isFinite(Number(restored.motionBlurPx))) restored.motionBlurPx = initialState.motionBlurPx;
           restored.motionBlurPx = Math.min(24, Math.max(8, Math.round(Number(restored.motionBlurPx))));
+          if (!Number.isFinite(Number(restored.rollingShadowOpacity))) restored.rollingShadowOpacity = initialState.rollingShadowOpacity;
+          restored.rollingShadowOpacity = Math.min(100, Math.max(0, Math.round(Number(restored.rollingShadowOpacity) / 5) * 5));
           if (typeof restored.wordFrameEnabled !== 'boolean') restored.wordFrameEnabled = initialState.wordFrameEnabled;
+          if (typeof restored.dimShowcaseBackground !== 'boolean') restored.dimShowcaseBackground = initialState.dimShowcaseBackground;
+          if (!/^#[\da-f]{6}$/i.test(restored.frameFillColor)) restored.frameFillColor = initialState.frameFillColor;
+          if (!Number.isFinite(Number(restored.frameFillOpacity))) restored.frameFillOpacity = initialState.frameFillOpacity;
+          if (Number(restored.frameFillOpacity) === 35) restored.frameFillOpacity = initialState.frameFillOpacity;
+          restored.frameFillOpacity = Math.min(100, Math.max(0, Math.round(Number(restored.frameFillOpacity) / 5) * 5));
           if (!['low-bell', 'high-bell', 'wood-click', 'double-chime', 'glass-bell', 'soft-bell', 'rising-chime', 'music-box', 'celesta', 'warm-chord'].includes(restored.rollSound)) restored.rollSound = initialState.rollSound;
           if (!['intro', 'continue'].includes(restored.afterTimerMode)) restored.afterTimerMode = initialState.afterTimerMode;
           if (!Number.isFinite(saved.timerDurationMs) || saved.timerDurationMs <= 0) {
@@ -1061,14 +1089,19 @@
       function applyBackgroundAsset(asset) {
         if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
         backgroundObjectUrl = asset ? URL.createObjectURL(asset.blob) : null;
-        elements.showcaseOverlay.style.backgroundImage = backgroundObjectUrl
-          ? `linear-gradient(rgba(0, 0, 0, .22), rgba(0, 0, 0, .22)), url("${backgroundObjectUrl}")`
-          : '';
-        elements.showcaseOverlay.style.backgroundSize = backgroundObjectUrl ? 'cover, cover' : '';
-        elements.showcaseOverlay.style.backgroundPosition = backgroundObjectUrl ? 'center, center' : '';
+        updateShowcaseBackgroundAppearance();
         elements.backgroundStatus.textContent = asset?.name || 'ยังไม่ได้เลือกรูป';
         elements.backgroundStatus.classList.toggle('has-image', Boolean(asset));
         elements.clearBackgroundButton.disabled = !asset;
+      }
+
+      function updateShowcaseBackgroundAppearance() {
+        const shade = state.dimShowcaseBackground ? 0.22 : 0;
+        elements.showcaseOverlay.style.backgroundImage = backgroundObjectUrl
+          ? `linear-gradient(rgba(0, 0, 0, ${shade}), rgba(0, 0, 0, ${shade})), url("${backgroundObjectUrl}")`
+          : '';
+        elements.showcaseOverlay.style.backgroundSize = backgroundObjectUrl ? 'cover, cover' : '';
+        elements.showcaseOverlay.style.backgroundPosition = backgroundObjectUrl ? 'center, center' : '';
       }
 
       function applyIntroMediaAsset(asset) {
@@ -1164,9 +1197,19 @@
         elements.motionBlur.value = state.motionBlurPx;
         elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
         elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
+        elements.rollingShadow.value = state.rollingShadowOpacity;
+        elements.rollingShadowValue.textContent = `${state.rollingShadowOpacity}%`;
+        elements.showcaseWordText.style.setProperty('--showcase-word-shadow', `rgba(0, 0, 0, ${state.rollingShadowOpacity / 100})`);
         elements.wordFrameEnabled.checked = state.wordFrameEnabled;
         elements.showcaseOverlay.classList.toggle('has-word-frame', state.wordFrameEnabled);
+        elements.frameFillColor.value = state.frameFillColor;
+        elements.frameFillColorValue.textContent = state.frameFillColor.toUpperCase();
+        elements.frameFillOpacity.value = state.frameFillOpacity;
+        elements.frameFillOpacityValue.textContent = `${state.frameFillOpacity}%`;
+        const [red, green, blue] = state.frameFillColor.match(/[\da-f]{2}/gi).map(value => parseInt(value, 16));
+        elements.showcaseOverlay.style.setProperty('--showcase-frame-fill', `rgba(${red}, ${green}, ${blue}, ${state.frameFillOpacity / 100})`);
         elements.rollSound.value = state.rollSound;
+        elements.dimShowcaseBackground.checked = state.dimShowcaseBackground;
         elements.afterTimerModeInputs.forEach(input => { input.checked = input.value === state.afterTimerMode; });
         elements.showRecipientWithKeyword.checked = state.showRecipientWithKeyword;
         elements.timerDuration.value = formatStopwatchTime(state.timerDurationMs);
@@ -1958,6 +2001,11 @@
       elements.fileInput.addEventListener('change', event => importFile(event.target.files[0]));
       document.querySelector('#chooseBackgroundButton').addEventListener('click', () => elements.backgroundInput.click());
       elements.backgroundInput.addEventListener('change', event => selectBackgroundAsset(event.target.files[0]));
+      elements.dimShowcaseBackground.addEventListener('change', event => {
+        state.dimShowcaseBackground = event.target.checked;
+        updateShowcaseBackgroundAppearance();
+        persist();
+      });
       elements.clearBackgroundButton.addEventListener('click', async () => {
         try {
           await deleteBackgroundAsset();
@@ -2015,9 +2063,29 @@
         elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
         persist();
       });
+      elements.rollingShadow.addEventListener('input', event => {
+        state.rollingShadowOpacity = Math.min(100, Math.max(0, Number(event.target.value) || 0));
+        elements.rollingShadowValue.textContent = `${state.rollingShadowOpacity}%`;
+        elements.showcaseWordText.style.setProperty('--showcase-word-shadow', `rgba(0, 0, 0, ${state.rollingShadowOpacity / 100})`);
+        persist();
+      });
       elements.wordFrameEnabled.addEventListener('change', event => {
         state.wordFrameEnabled = event.target.checked;
         elements.showcaseOverlay.classList.toggle('has-word-frame', state.wordFrameEnabled);
+        persist();
+      });
+      elements.frameFillColor.addEventListener('input', event => {
+        state.frameFillColor = event.target.value;
+        elements.frameFillColorValue.textContent = state.frameFillColor.toUpperCase();
+        const [red, green, blue] = state.frameFillColor.match(/[\da-f]{2}/gi).map(value => parseInt(value, 16));
+        elements.showcaseOverlay.style.setProperty('--showcase-frame-fill', `rgba(${red}, ${green}, ${blue}, ${state.frameFillOpacity / 100})`);
+        persist();
+      });
+      elements.frameFillOpacity.addEventListener('input', event => {
+        state.frameFillOpacity = Math.min(100, Math.max(0, Number(event.target.value) || 0));
+        elements.frameFillOpacityValue.textContent = `${state.frameFillOpacity}%`;
+        const [red, green, blue] = state.frameFillColor.match(/[\da-f]{2}/gi).map(value => parseInt(value, 16));
+        elements.showcaseOverlay.style.setProperty('--showcase-frame-fill', `rgba(${red}, ${green}, ${blue}, ${state.frameFillOpacity / 100})`);
         persist();
       });
       elements.rollSound.addEventListener('change', event => {
