@@ -138,6 +138,7 @@
     .showcase-button:disabled { cursor: not-allowed; opacity: .45; }
     .showcase-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 7vh 6vw 11vh; overflow: hidden; border: 0; color: var(--showcase-color, var(--lime)); background-color: var(--forest-deep); background-image: radial-gradient(ellipse at 50% 42%, rgba(63,168,221,.18), transparent 58%), linear-gradient(135deg, #071e36 0%, #124f7e 56%, #061a30 100%); text-align: center; cursor: pointer; opacity: 0; transition: opacity .55s cubic-bezier(.22,.61,.36,1); }
     .showcase-overlay.is-screen-visible { opacity: 1; }
+    .showcase-overlay.is-rolling { color: #fff; }
     .showcase-overlay.is-screen-exiting { opacity: 0; pointer-events: none; }
     .showcase-overlay::after { position: fixed; inset: 14px; border: 1px solid rgba(231,241,225,.2); content: ""; pointer-events: none; }
     .showcase-overlay[hidden] { display: none; }
@@ -147,7 +148,7 @@
     .showcase-intro-image.is-visible { opacity: 1; }
     .showcase-intro-image[hidden] { display: none; }
     @media (prefers-reduced-motion: reduce) { .showcase-intro-image { transition-duration: .01ms; } }
-    .showcase-word { display: block; max-width: 100%; max-height: 56vh; overflow-wrap: anywhere; font-family: "Kanit", sans-serif; font-size: clamp(54px, 11vw, 150px); font-weight: 600; line-height: 1.08; text-shadow: 0 3px 18px rgba(0,0,0,.62), 0 1px 3px rgba(0,0,0,.85); }
+    .showcase-word { display: block; max-width: 100%; max-height: 56vh; overflow-wrap: anywhere; font-family: "Kanit", sans-serif; font-size: clamp(54px, calc(var(--showcase-font-vw, 11) * 1vw), 220px); font-weight: 600; line-height: 1.08; text-shadow: 0 3px 18px rgba(0,0,0,.62), 0 1px 3px rgba(0,0,0,.85); }
     .stopwatch-panel { position: fixed; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); left: 16px; z-index: 22; display: grid; justify-items: center; gap: 5px; pointer-events: none; }
     .stopwatch-panel[hidden] { display: none; }
     .stopwatch-display { position: fixed; top: 70%; left: 50%; z-index: 23; display: block; box-sizing: border-box; width: calc(100vw - 32px); min-width: 0; max-width: none; color: white; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: clamp(38px, 8vw, 100px); font-weight: 700; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; line-height: 1; text-align: center; white-space: nowrap; text-shadow: 0 2px 6px rgba(0,0,0,.9); transform: translate(-50%, -50%); opacity: 0; transition: opacity .32s ease; }
@@ -162,7 +163,9 @@
     .showcase-word { transition: opacity .42s cubic-bezier(.22,.61,.36,1); will-change: opacity; }
     .showcase-word-text { display: inline-block; }
     .showcase-overlay.is-rolling .showcase-word-text { filter: blur(var(--showcase-blur, 12px)); text-shadow: 0 4px 16px var(--showcase-word-shadow, rgba(0,0,0,.65)); animation: rolling-word-jitter .09s steps(2, end) infinite; }
+    .showcase-overlay.is-word-selected .showcase-word-text { text-shadow: 0 3px 18px var(--stopped-word-shadow, rgba(0,0,0,.65)); }
     .showcase-overlay.has-word-frame .showcase-word { display: grid; place-items: center; width: min(92vw, 1100px); height: min(42vh, 360px); max-width: 100%; max-height: 56vh; padding: 18px 24px; overflow: hidden; border: 3px solid currentColor; border-radius: 24px; background-color: var(--showcase-frame-fill, rgba(22,122,198,.35)); box-shadow: 0 0 22px rgba(140,231,245,.22); }
+    .showcase-overlay.has-word-frame.is-word-selected .showcase-word { border-color: #fff; }
     .showcase-overlay.has-word-frame:not(.is-rolling):not(.is-timing):not(.is-word-selected) .showcase-word { border-color: transparent; background-color: transparent; box-shadow: none; }
     .showcase-overlay.has-word-frame .showcase-word.is-fading-in { animation: frame-fade-in .42s ease both; }
     @keyframes frame-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -491,6 +494,11 @@
               <div class="speed-range-labels"><span>เร็ว</span><span>ช้า</span></div>
             </div>
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="showcaseFontSize">ขนาดตัวหนังสือ <output id="showcaseFontSizeValue" for="showcaseFontSize">11</output>vw</label>
+              <input id="showcaseFontSize" type="range" min="5" max="20" step="1" value="11" aria-label="ปรับขนาดตัวหนังสือคำที่สุ่ม">
+              <div class="speed-range-labels"><span>เล็ก</span><span>ใหญ่</span></div>
+            </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
               <label class="customize-label" for="motionBlur">ความเบลอขณะสุ่ม <output id="motionBlurValue" for="motionBlur">12 px</output></label>
               <input id="motionBlur" type="range" min="8" max="24" step="1" value="12" aria-label="ปรับความเบลอขณะสุ่ม">
               <div class="speed-range-labels"><span>เบลอน้อย</span><span>เบลอมาก</span></div>
@@ -498,6 +506,11 @@
             <div class="customize-row" style="align-items:flex-start;flex-direction:column">
               <label class="customize-label" for="rollingShadow">เงาดำของคำขณะสุ่ม <output id="rollingShadowValue" for="rollingShadow">65%</output></label>
               <input id="rollingShadow" type="range" min="0" max="100" step="5" value="65" aria-label="ปรับความเข้มเงาดำของคำขณะสุ่ม">
+              <div class="speed-range-labels"><span>ไม่มีเงา</span><span>เงาเข้ม</span></div>
+            </div>
+            <div class="customize-row" style="align-items:flex-start;flex-direction:column">
+              <label class="customize-label" for="stoppedWordShadow">เงาดำของคำเมื่อหยุด <output id="stoppedWordShadowValue" for="stoppedWordShadow">65%</output></label>
+              <input id="stoppedWordShadow" type="range" min="0" max="100" step="5" value="65" aria-label="ปรับความเข้มเงาดำของคำเมื่อหยุดสุ่ม">
               <div class="speed-range-labels"><span>ไม่มีเงา</span><span>เงาเข้ม</span></div>
             </div>
             <div class="customize-row">
@@ -702,7 +715,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, rollingShadowOpacity: 65, wordFrameEnabled: false, frameFillColor: '#1768c4', frameFillOpacity: 100, dimShowcaseBackground: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14, skippedNumbers: [] };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, showcaseFontVw: 11, motionBlurPx: 12, rollingShadowOpacity: 65, stoppedWordShadowOpacity: 65, wordFrameEnabled: false, frameFillColor: '#1768c4', frameFillOpacity: 100, dimShowcaseBackground: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14, skippedNumbers: [] };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -737,8 +750,10 @@
         sessionLabel: document.querySelector('#sessionLabel'), drawButton: document.querySelector('#drawButton'),
         timerModeInputs: [...document.querySelectorAll('input[name="timerMode"]')], timerLayoutInputs: [...document.querySelectorAll('input[name="timerLayout"]')], timerDuration: document.querySelector('#timerDuration'),
         wordSpeed: document.querySelector('#wordSpeed'), wordSpeedValue: document.querySelector('#wordSpeedValue'),
+        showcaseFontSize: document.querySelector('#showcaseFontSize'), showcaseFontSizeValue: document.querySelector('#showcaseFontSizeValue'),
         motionBlur: document.querySelector('#motionBlur'), motionBlurValue: document.querySelector('#motionBlurValue'),
         rollingShadow: document.querySelector('#rollingShadow'), rollingShadowValue: document.querySelector('#rollingShadowValue'),
+        stoppedWordShadow: document.querySelector('#stoppedWordShadow'), stoppedWordShadowValue: document.querySelector('#stoppedWordShadowValue'),
         wordFrameEnabled: document.querySelector('#wordFrameEnabled'),
         frameFillColor: document.querySelector('#frameFillColor'), frameFillColorValue: document.querySelector('#frameFillColorValue'),
         frameFillOpacity: document.querySelector('#frameFillOpacity'), frameFillOpacityValue: document.querySelector('#frameFillOpacityValue'),
@@ -804,10 +819,14 @@
           if (!['together', 'separate'].includes(restored.timerRevealMode)) restored.timerRevealMode = initialState.timerRevealMode;
           if (!Number.isFinite(Number(restored.wordSpeedMs))) restored.wordSpeedMs = initialState.wordSpeedMs;
           restored.wordSpeedMs = Math.min(250, Math.max(10, Math.round(Number(restored.wordSpeedMs) / 5) * 5));
+          if (!Number.isFinite(Number(restored.showcaseFontVw))) restored.showcaseFontVw = initialState.showcaseFontVw;
+          restored.showcaseFontVw = Math.min(20, Math.max(5, Math.round(Number(restored.showcaseFontVw))));
           if (!Number.isFinite(Number(restored.motionBlurPx))) restored.motionBlurPx = initialState.motionBlurPx;
           restored.motionBlurPx = Math.min(24, Math.max(8, Math.round(Number(restored.motionBlurPx))));
           if (!Number.isFinite(Number(restored.rollingShadowOpacity))) restored.rollingShadowOpacity = initialState.rollingShadowOpacity;
           restored.rollingShadowOpacity = Math.min(100, Math.max(0, Math.round(Number(restored.rollingShadowOpacity) / 5) * 5));
+          if (!Number.isFinite(Number(restored.stoppedWordShadowOpacity))) restored.stoppedWordShadowOpacity = initialState.stoppedWordShadowOpacity;
+          restored.stoppedWordShadowOpacity = Math.min(100, Math.max(0, Math.round(Number(restored.stoppedWordShadowOpacity) / 5) * 5));
           if (typeof restored.wordFrameEnabled !== 'boolean') restored.wordFrameEnabled = initialState.wordFrameEnabled;
           if (typeof restored.dimShowcaseBackground !== 'boolean') restored.dimShowcaseBackground = initialState.dimShowcaseBackground;
           if (!/^#[\da-f]{6}$/i.test(restored.frameFillColor)) restored.frameFillColor = initialState.frameFillColor;
@@ -1248,12 +1267,18 @@
           : 'แสดงคำก่อน กดอีกครั้งเพื่อแสดงเวลา แล้วกดอีกครั้งเพื่อเริ่มจับเวลา';
         elements.wordSpeed.value = state.wordSpeedMs;
         elements.wordSpeedValue.textContent = `${Math.round(1000 / state.wordSpeedMs)} คำ/วินาที`;
+        elements.showcaseFontSize.value = state.showcaseFontVw;
+        elements.showcaseFontSizeValue.textContent = state.showcaseFontVw;
+        elements.showcaseWord.style.setProperty('--showcase-font-vw', state.showcaseFontVw);
         elements.motionBlur.value = state.motionBlurPx;
         elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
         elements.showcaseWord.style.setProperty('--showcase-blur', `${state.motionBlurPx}px`);
         elements.rollingShadow.value = state.rollingShadowOpacity;
         elements.rollingShadowValue.textContent = `${state.rollingShadowOpacity}%`;
         elements.showcaseWordText.style.setProperty('--showcase-word-shadow', `rgba(0, 0, 0, ${state.rollingShadowOpacity / 100})`);
+        elements.stoppedWordShadow.value = state.stoppedWordShadowOpacity;
+        elements.stoppedWordShadowValue.textContent = `${state.stoppedWordShadowOpacity}%`;
+        elements.showcaseWordText.style.setProperty('--stopped-word-shadow', `rgba(0, 0, 0, ${state.stoppedWordShadowOpacity / 100})`);
         elements.wordFrameEnabled.checked = state.wordFrameEnabled;
         elements.showcaseOverlay.classList.toggle('has-word-frame', state.wordFrameEnabled);
         elements.frameFillColor.value = state.frameFillColor;
@@ -1487,12 +1512,12 @@
         if (!context) return;
         const play = () => {
           const startAt = context.currentTime;
-          [[740, 0.065, 0.48], [1110, 0.022, 0.38], [1480, 0.006, 0.28]].forEach(([frequency, peak, decay]) => {
+          [[440, 0.09, 0.36], [660, 0.028, 0.3], [880, 0.008, 0.22]].forEach(([frequency, peak, decay]) => {
             const oscillator = context.createOscillator();
             const gain = context.createGain();
             oscillator.type = 'sine';
             oscillator.frequency.setValueAtTime(frequency, startAt);
-            oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.985, startAt + decay);
+            oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.9, startAt + decay);
             gain.gain.setValueAtTime(0.0001, startAt);
             gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.008);
             gain.gain.exponentialRampToValueAtTime(0.0001, startAt + decay);
@@ -2236,6 +2261,12 @@
           rollingTimer = setInterval(rollNextWord, state.wordSpeedMs);
         }
       });
+      elements.showcaseFontSize.addEventListener('input', event => {
+        state.showcaseFontVw = Math.min(20, Math.max(5, Number(event.target.value) || initialState.showcaseFontVw));
+        elements.showcaseFontSizeValue.textContent = state.showcaseFontVw;
+        elements.showcaseWord.style.setProperty('--showcase-font-vw', state.showcaseFontVw);
+        persist();
+      });
       elements.motionBlur.addEventListener('input', event => {
         state.motionBlurPx = Math.min(24, Math.max(8, Number(event.target.value) || 8));
         elements.motionBlurValue.textContent = `${state.motionBlurPx} px`;
@@ -2246,6 +2277,12 @@
         state.rollingShadowOpacity = Math.min(100, Math.max(0, Number(event.target.value) || 0));
         elements.rollingShadowValue.textContent = `${state.rollingShadowOpacity}%`;
         elements.showcaseWordText.style.setProperty('--showcase-word-shadow', `rgba(0, 0, 0, ${state.rollingShadowOpacity / 100})`);
+        persist();
+      });
+      elements.stoppedWordShadow.addEventListener('input', event => {
+        state.stoppedWordShadowOpacity = Math.min(100, Math.max(0, Number(event.target.value) || 0));
+        elements.stoppedWordShadowValue.textContent = `${state.stoppedWordShadowOpacity}%`;
+        elements.showcaseWordText.style.setProperty('--stopped-word-shadow', `rgba(0, 0, 0, ${state.stoppedWordShadowOpacity / 100})`);
         persist();
       });
       elements.wordFrameEnabled.addEventListener('change', event => {
