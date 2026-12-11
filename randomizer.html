@@ -1481,6 +1481,30 @@
         if (wheelAudioContext?.state === 'suspended') wheelAudioContext.resume().catch(() => {});
       }
 
+      function playTimerStartChime() {
+        prepareWordRollAudio();
+        const context = wheelAudioContext;
+        if (!context) return;
+        const play = () => {
+          const startAt = context.currentTime;
+          [[880, 0.13, 0.42], [1320, 0.045, 0.34], [1760, 0.014, 0.25]].forEach(([frequency, peak, decay]) => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, startAt);
+            oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.985, startAt + decay);
+            gain.gain.setValueAtTime(0.0001, startAt);
+            gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + decay);
+            oscillator.connect(gain).connect(context.destination);
+            oscillator.start(startAt);
+            oscillator.stop(startAt + decay + 0.015);
+          });
+        };
+        if (context.state === 'running') play();
+        else context.resume().then(play).catch(() => {});
+      }
+
       function playWordRollTick() {
         if (!wheelAudioContext || wheelAudioContext.state !== 'running') return;
         const now = wheelAudioContext.currentTime;
@@ -1779,6 +1803,7 @@
         if (stopwatchStartedAt === null) {
           stopwatchWasStarted = true;
           stopwatchStartedAt = performance.now();
+          playTimerStartChime();
           elements.stopwatchToggle.textContent = 'พักเวลา';
           elements.stopwatchStatus.textContent = state.timerMode === 'down'
             ? `กำลังนับถอยหลัง · ${formatStopwatchTime(state.timerDurationMs)}`
