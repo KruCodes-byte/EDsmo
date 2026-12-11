@@ -1380,6 +1380,7 @@
           remove.addEventListener('click', () => {
             state.skippedNumbers = state.skippedNumbers.filter(entry => entry.type !== item.type || entry.number !== item.number);
             persist(); render(); scheduleSharedReportSave();
+            document.querySelector('.quiet-absence-panel').open = true;
           });
           li.append(label, remove);
           elements.skippedNumberList.append(li);
@@ -1426,6 +1427,7 @@
         }
         state.skippedNumbers.push({ type, number, markedAt: new Date().toISOString() });
         persist(); render(); scheduleSharedReportSave();
+        document.querySelector('.quiet-absence-panel').open = true;
         showToast(`บันทึก ${type}${number} ว่าไม่มาแล้ว`);
         return true;
       }
