@@ -657,7 +657,8 @@
       const updatedAt=new Date().toISOString();
       try{localStorage.setItem(STORAGE_KEY,JSON.stringify({state:snapshot,updatedAt}));}catch{}
       const {error}=await supabaseClient.from('keyword_draw_user_states').upsert({user_id:authenticatedUser.id,state:snapshot,updated_at:updatedAt},{onConflict:'user_id'});
-      if(error)console.error('Could not sync private randomizer data',error);
+      if(error){console.error('Could not sync private randomizer data',error);return false;}
+      return true;
     }
     googleButton.addEventListener('click',async()=>{
       googleButton.disabled=true;authStatus.textContent='กำลังเปิดหน้าล็อกอิน Google…';setLoginLoading(true);
@@ -1414,7 +1415,7 @@
           .subscribe();
       }
 
-      function markNumberAbsent(typeValue = elements.skipTypeInput.value, numberValue = elements.skipNumberInput.value) {
+      async function markNumberAbsent(typeValue = elements.skipTypeInput.value, numberValue = elements.skipNumberInput.value) {
         const type = String(typeValue).trim().toUpperCase();
         const number = Number(numberValue);
         if (!/^[A-Z]{1,4}$/.test(type) || !Number.isInteger(number) || number < 1 || number > state.contestantCount) {
@@ -1428,6 +1429,14 @@
         state.skippedNumbers.push({ type, number, markedAt: new Date().toISOString() });
         persist(); render(); scheduleSharedReportSave();
         document.querySelector('.quiet-absence-panel').open = true;
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+        const synced = await saveUserState(structuredClone(state));
+        if (!synced) {
+          cloudSaveTimer = setTimeout(() => { cloudSaveTimer = null; void saveUserState(structuredClone(state)); }, 1200);
+          showToast(`เก็บ ${type}${number} ไว้ในเครื่องแล้ว · ซิงก์ Supabase ไม่สำเร็จ กำลังลองใหม่`);
+          return true;
+        }
         showToast(`บันทึก ${type}${number} ว่าไม่มาแล้ว`);
         return true;
       }
@@ -2138,8 +2147,8 @@
         if (!/^[A-Z]{1,4}$/.test(type)) { event.target.value = state.contestantType; showToast('กรอกประเภทภาษาอังกฤษ 1–4 ตัว'); return; }
         event.target.value = type;
       });
-      elements.addSkippedNumber.addEventListener('click', () => {
-        if (markNumberAbsent()) elements.skipNumberInput.value = '';
+      elements.addSkippedNumber.addEventListener('click', async () => {
+        if (await markNumberAbsent()) elements.skipNumberInput.value = '';
       });
       document.querySelector('#chooseFileButton').addEventListener('click', () => elements.fileInput.click());
       document.querySelector('#templateButton').addEventListener('click', downloadTemplate);
