@@ -91,6 +91,7 @@
     .draw-subtitle { margin-top: 9px; color: #426783; font-size: 12px; }
     .contestant-settings { padding: 0 14px 15px; }
     .contestant-fields { display: grid; grid-template-columns: minmax(0, 1fr) 105px; gap: 10px; margin-top: 11px; }
+    .skipped-number-fields { grid-template-columns: minmax(0, 1fr) 80px auto; align-items: end; }
     .contestant-field { display: grid; gap: 5px; }
     .round-name-field { display: grid; gap: 5px; margin-top: 11px; }
     .round-name-field input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #dfe5df; border-radius: 5px; color: var(--ink); background: white; font: inherit; font-size: 13px; }
@@ -189,6 +190,11 @@
     .list-panel, .manage-panel { overflow: hidden; border: 1px solid #e5eae5; border-radius: 8px; background: var(--paper); }
     .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 17px; border-bottom: 1px solid #edf0ec; }
     .panel-heading h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    .quiet-absence-panel { padding-bottom: 0; }
+    .quiet-absence-panel > summary { list-style: none; cursor: pointer; color: var(--muted); font-size: 11px; }
+    .quiet-absence-panel > summary::-webkit-details-marker { display: none; }
+    .quiet-absence-panel > summary::after { content: "＋"; color: var(--muted); font-size: 12px; }
+    .quiet-absence-panel[open] > summary::after { content: "−"; }
     .panel-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .tabs { display: flex; gap: 5px; padding: 12px 14px 0; }
     .tab-button { padding: 7px 10px; border: 0; border-radius: 5px; color: #758078; background: transparent; font-size: 11px; }
@@ -398,7 +404,7 @@
     <main class="main">
       <header class="topbar">
         <div><div class="eyebrow">เครื่องมือสำหรับผู้ดำเนินรายการ</div><h1>สุ่มคำประกวด</h1></div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end"><a class="service-home-link" href="index.html">หน้าหลัก</a><a class="service-home-link" href="services.html">บริการนิสิต</a><div class="session-pill"><span class="live-dot" aria-hidden="true"></span><span id="sessionLabel">พร้อมใช้งาน</span></div><div class="auth-user-controls"><span id="authUserEmail" class="auth-email"></span><button id="randomizerSignOut" class="auth-sign-out" type="button">ออกจากระบบ</button></div><button id="shareReportButton" class="report-button" type="button">ดูผลการสุ่ม</button></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end"><a class="service-home-link" href="index.html">หน้าหลัก</a><a class="service-home-link" href="services.html">บริการนิสิต</a><a class="service-home-link" href="timer.html">ระบบจับเวลา</a><div class="session-pill"><span class="live-dot" aria-hidden="true"></span><span id="sessionLabel">พร้อมใช้งาน</span></div><div class="auth-user-controls"><span id="authUserEmail" class="auth-email"></span><button id="randomizerSignOut" class="auth-sign-out" type="button">ออกจากระบบ</button></div><button id="shareReportButton" class="report-button" type="button">ดูผลการสุ่ม</button></div>
       </header>
       <div class="content">
         <section class="primary-column" aria-label="สุ่มคำและคลังคำ">
@@ -435,9 +441,21 @@
                 <div class="contestant-field"><label for="contestantType">ตัวอักษรประเภท</label><input id="contestantType" type="text" maxlength="4" value="M" autocomplete="off" spellcheck="false" aria-describedby="contestantTypeHint"></div>
                 <div class="contestant-field"><label for="contestantCount">จำนวนลำดับ</label><input id="contestantCount" type="number" min="1" max="14" step="1" value="14" inputmode="numeric"></div>
               </div>
-              <p id="contestantTypeHint" class="contestant-settings-hint">หมายเลขที่ระบบจะกำหนด: <strong id="contestantRangePreview">M1–M14</strong> · แก้ไขได้ก่อนเริ่มสุ่ม</p>
+              <p id="contestantTypeHint" class="contestant-settings-hint">หมายเลขที่จะใช้กับคำถัดไป: <strong id="contestantRangePreview">M1–M14</strong> · เปลี่ยนประเภทหรือจำนวนได้ระหว่างรอบ</p>
             </div>
           </section>
+          <details class="manage-panel quiet-absence-panel">
+            <summary class="panel-heading">จัดการหมายเลขที่ไม่มา</summary>
+            <div class="contestant-settings">
+              <div class="contestant-fields skipped-number-fields">
+                <div class="contestant-field"><label for="skipTypeInput">ประเภท</label><input id="skipTypeInput" type="text" maxlength="4" value="M" autocomplete="off" spellcheck="false"></div>
+                <div class="contestant-field"><label for="skipNumberInput">หมายเลข</label><input id="skipNumberInput" type="number" min="1" max="14" step="1" inputmode="numeric" placeholder="เช่น 3"></div>
+                <button id="addSkippedNumber" class="small-button" type="button">บันทึกว่าไม่มา</button>
+              </div>
+              <p class="contestant-settings-hint">เก็บหมายเลขไว้ก่อน ระบบจะแสดง “ไม่มา” ในผลเมื่อถึงคิว</p>
+              <ul id="skippedNumberList" class="round-history-list" aria-label="หมายเลขที่บันทึกว่าไม่มา"></ul>
+            </div>
+          </details>
           <section class="manage-panel" aria-labelledby="roundHistoryHeading">
             <div class="panel-heading"><h2 id="roundHistoryHeading">ประวัติรอบที่ผ่านมา</h2><span id="roundHistoryStatus" class="panel-count" aria-live="polite">กำลังโหลด…</span></div>
             <div class="round-history-actions">
@@ -683,7 +701,7 @@
     (() => {
       const BACKGROUND_ASSET_KEY=`${authenticatedUser.id}:showcase-background`;
       const INTRO_MEDIA_ASSET_KEY=`${authenticatedUser.id}:showcase-intro-media`;
-      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, rollingShadowOpacity: 65, wordFrameEnabled: false, frameFillColor: '#1768c4', frameFillOpacity: 100, dimShowcaseBackground: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14 };
+      const initialState = { remaining: [], used: [], history: [], currentId: null, eventName: '', roundName: '', showcaseTextColor: '#8ce7f5', timerMode: 'up', timerLayout: 'keyword-large', timerRevealMode: 'together', afterTimerMode: 'intro', wordSpeedMs: 65, motionBlurPx: 12, rollingShadowOpacity: 65, wordFrameEnabled: false, frameFillColor: '#1768c4', frameFillOpacity: 100, dimShowcaseBackground: false, rollSound: 'double-chime', showRecipientWithKeyword: false, timerDurationMs: 60000, share: null, historyShare: null, eventId: makeUuid(), roundNumber: 1, contestantType: 'M', contestantCount: 14, skippedNumbers: [] };
       let state = loadState();
       window.__flushKeywordDrawState=async()=>{clearTimeout(cloudSaveTimer);cloudSaveTimer=null;await saveUserState(structuredClone(state));};
       let activeTab = 'remaining';
@@ -706,6 +724,8 @@
       let stopwatchControlsTimer = null;
       let reportSyncTimer = null;
       let reportCreatePromise = null;
+      let absenceRealtimeChannel = null;
+      let absenceRealtimeTopic = '';
       let qrCodeLibraryPromise = null;
       const elements = {
         eventName: document.querySelector('#eventName'), remainingCount: document.querySelector('#remainingCount'),
@@ -745,6 +765,8 @@
         shareUrl: document.querySelector('#shareUrl'), contestantType: document.querySelector('#contestantType'),
         contestantCount: document.querySelector('#contestantCount'), contestantRoundLabel: document.querySelector('#contestantRoundLabel'),
         contestantRangePreview: document.querySelector('#contestantRangePreview'),
+        skipTypeInput: document.querySelector('#skipTypeInput'), skipNumberInput: document.querySelector('#skipNumberInput'),
+        addSkippedNumber: document.querySelector('#addSkippedNumber'), skippedNumberList: document.querySelector('#skippedNumberList'),
         shareQr: document.querySelector('#shareQr'), shareQrStatus: document.querySelector('#shareQrStatus'),
         roundHistoryList: document.querySelector('#roundHistoryList'), roundHistoryStatus: document.querySelector('#roundHistoryStatus'),
         refreshRoundHistory: document.querySelector('#refreshRoundHistory'), clearRoundHistory: document.querySelector('#clearRoundHistory')
@@ -764,6 +786,7 @@
           const saved = savedRecord?.state || savedRecord;
           if (!saved || !Array.isArray(saved.remaining) || !Array.isArray(saved.used)) return structuredClone(initialState);
           const restored = { ...initialState, ...saved, history: Array.isArray(saved.history) ? saved.history : [] };
+          restored.skippedNumbers = Array.isArray(saved.skippedNumbers) ? saved.skippedNumbers.filter(item => item && /^[A-Z]{1,4}$/.test(item.type) && Number.isInteger(item.number) && item.number > 0) : [];
           if (!/^#[\da-f]{6}$/i.test(restored.showcaseTextColor) || restored.showcaseTextColor.toLowerCase() === '#d7f36a') restored.showcaseTextColor = initialState.showcaseTextColor;
           delete restored.sheetWebAppUrl;
           if (!restored.eventId || typeof restored.eventId !== 'string') restored.eventId = makeUuid();
@@ -814,6 +837,39 @@
       }
 
       function getReportSnapshot() {
+        const draws = [];
+        const cursorByType = Object.create(null);
+        const appendAbsences = type => {
+          let nextNumber = (cursorByType[type] || 0) + 1;
+          while (state.skippedNumbers.some(item => item.type === type && item.number === nextNumber)) {
+            const item = state.skippedNumbers.find(entry => entry.type === type && entry.number === nextNumber);
+            item.announcedAt ||= new Date().toISOString();
+            draws.push({ id: `absent-${item.type}-${item.number}`, text: '', drawnAt: item.announcedAt, recipientId: `${item.type}${item.number}`, recipientType: item.type, recipientCount: state.contestantCount, status: 'absent', timeUsedMs: null });
+            cursorByType[type] = nextNumber;
+            nextNumber++;
+          }
+        };
+        [...new Set(state.skippedNumbers.map(item => item.type))].forEach(appendAbsences);
+        state.used.forEach((word, index) => {
+          const type = word.recipientType || String(word.recipientId || '').match(/^([A-Z]+)\d+$/)?.[1] || state.contestantType;
+          draws.push({
+            id: word.id,
+            text: word.text,
+            drawnAt: word.drawnAt,
+            status: 'drawn',
+            recipientId: word.recipientId || `${type}${(index % state.contestantCount) + 1}`,
+            recipientType: type,
+            recipientCount: Number.isInteger(word.recipientCount) ? word.recipientCount : state.contestantCount,
+            timeUsedMs: Number.isFinite(word.timeUsedMs) ? word.timeUsedMs : null
+          });
+          const assignedNumber = Number(String(word.recipientId || '').replace(/^[A-Z]+/, ''));
+          cursorByType[type] = Math.max(cursorByType[type] || 0, assignedNumber || 0);
+          appendAbsences(type);
+        });
+        state.skippedNumbers.forEach(item => {
+          const id = `absent-${item.type}-${item.number}`;
+          if (!draws.some(draw => draw.id === id)) draws.push({ id, text: '', drawnAt: item.markedAt || null, recipientId: `${item.type}${item.number}`, recipientType: item.type, recipientCount: state.contestantCount, status: 'pending_absence', timeUsedMs: null });
+        });
         return {
           p_event_id: state.eventId,
           p_round_number: state.roundNumber,
@@ -823,13 +879,7 @@
           p_event_name: state.eventName || '',
           p_total_count: state.remaining.length + state.used.length,
           p_remaining_count: state.remaining.length,
-          p_draws: state.used.map((word, index) => ({
-            id: word.id,
-            text: word.text,
-            drawnAt: word.drawnAt,
-            recipientId: word.recipientId || `${state.contestantType}${(index % state.contestantCount) + 1}`,
-            timeUsedMs: Number.isFinite(word.timeUsedMs) ? word.timeUsedMs : null
-          }))
+          p_draws: draws
         };
       }
 
@@ -906,6 +956,7 @@
             if (error) throw error;
             state.share = share;
             persist();
+            void subscribeToAbsenceUpdates();
             return share;
           })();
         }
@@ -1179,9 +1230,11 @@
         elements.roundNameInput.value = state.roundName;
         elements.contestantType.value = state.contestantType;
         elements.contestantCount.value = state.contestantCount;
-        elements.contestantType.disabled = state.used.length > 0;
-        elements.contestantCount.disabled = state.used.length > 0;
+        elements.contestantType.disabled = false;
+        elements.contestantCount.disabled = false;
         elements.contestantRangePreview.textContent = `${state.contestantType}1–${state.contestantType}${state.contestantCount}`;
+        elements.skipTypeInput.value = state.contestantType;
+        renderSkippedNumbers();
         elements.contestantRoundLabel.textContent = roundTitle;
         elements.showcaseColor.value = state.showcaseTextColor;
         elements.colorValue.textContent = state.showcaseTextColor.toUpperCase();
@@ -1300,15 +1353,97 @@
       function drawWord() {
         if (!state.remaining.length) return;
         const index = Math.floor(Math.random() * state.remaining.length);
-        const [word] = state.remaining.splice(index, 1);
+        const word = state.remaining[index];
+        if (!assignRecipient(word)) { showToast('ประเภทนี้ไม่มีหมายเลขที่ใช้งานได้ กรุณานำหมายเลขที่ข้ามออกหรือเพิ่มจำนวน'); return; }
+        state.remaining.splice(index, 1);
         word.drawnAt = new Date().toISOString();
-        word.recipientId = `${state.contestantType}${(state.used.length % state.contestantCount) + 1}`;
         state.used.push(word);
         state.history.push(word.id);
         state.currentId = word.id;
         persist();
         render();
         scheduleSharedReportSave();
+      }
+
+      function renderSkippedNumbers() {
+        elements.skippedNumberList.replaceChildren();
+        state.skippedNumbers.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'round-history-item';
+          const label = document.createElement('span');
+          label.className = 'round-history-label';
+          label.textContent = `${item.type}${item.number} · ไม่มา`;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'round-history-delete';
+          remove.textContent = 'นำออก';
+          remove.addEventListener('click', () => {
+            state.skippedNumbers = state.skippedNumbers.filter(entry => entry.type !== item.type || entry.number !== item.number);
+            persist(); render(); scheduleSharedReportSave();
+          });
+          li.append(label, remove);
+          elements.skippedNumberList.append(li);
+        });
+      }
+
+      async function subscribeToAbsenceUpdates() {
+        const eventId = state.eventId;
+        if (!eventId) return;
+        const topic = `keyword-event:${eventId}`;
+        if (absenceRealtimeTopic === topic) return;
+        await supabaseClient.realtime.setAuth();
+        if (state.eventId !== eventId) return;
+        if (absenceRealtimeChannel) await supabaseClient.removeChannel(absenceRealtimeChannel);
+        absenceRealtimeTopic = topic;
+        absenceRealtimeChannel = supabaseClient.channel(topic, { config: { private: true } })
+          .on('broadcast', { event: 'UPDATE' }, async () => {
+            const { data, error } = await supabaseClient.from('keyword_draw_user_states').select('state').eq('user_id', authenticatedUser.id).maybeSingle();
+            if (error || !data?.state || !Array.isArray(data.state.skippedNumbers)) return;
+            const nextSkipped = data.state.skippedNumbers.filter(item => item && /^[A-Z]{1,4}$/.test(item.type) && Number.isInteger(item.number) && item.number > 0);
+            const current = [...(state.skippedNumbers || [])].sort((a, b) => a.type.localeCompare(b.type) || a.number - b.number);
+            const incoming = [...nextSkipped].sort((a, b) => a.type.localeCompare(b.type) || a.number - b.number);
+            if (JSON.stringify(incoming.map(({type,number})=>[type,number])) !== JSON.stringify(current.map(({type,number})=>[type,number]))) {
+              state.skippedNumbers = incoming;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, updatedAt: new Date().toISOString() })); } catch {}
+              render();
+              void saveUserState(structuredClone(state));
+              scheduleSharedReportSave();
+            }
+          })
+          .subscribe();
+      }
+
+      function markNumberAbsent(typeValue = elements.skipTypeInput.value, numberValue = elements.skipNumberInput.value) {
+        const type = String(typeValue).trim().toUpperCase();
+        const number = Number(numberValue);
+        if (!/^[A-Z]{1,4}$/.test(type) || !Number.isInteger(number) || number < 1 || number > state.contestantCount) {
+          showToast(`กรอกประเภทภาษาอังกฤษ 1–4 ตัว และหมายเลขตั้งแต่ 1 ถึง ${state.contestantCount}`);
+          return false;
+        }
+        if (state.skippedNumbers.some(item => item.type === type && item.number === number)) {
+          showToast(`${type}${number} ถูกบันทึกว่าไม่มาแล้ว`);
+          return false;
+        }
+        state.skippedNumbers.push({ type, number, markedAt: new Date().toISOString() });
+        persist(); render(); scheduleSharedReportSave();
+        showToast(`บันทึก ${type}${number} ว่าไม่มาแล้ว`);
+        return true;
+      }
+
+      function assignRecipient(word) {
+        const type = state.contestantType;
+        const count = state.contestantCount;
+        const skipped = new Set(state.skippedNumbers.filter(item => item.type === type).map(item => item.number));
+        const available = Array.from({ length: count }, (_, index) => index + 1).filter(number => !skipped.has(number));
+        if (!available.length) return false;
+        const usedForType = state.used.filter(item => {
+          const savedType = item.recipientType || String(item.recipientId || '').match(/^([A-Z]+)\d+$/)?.[1];
+          return savedType === type;
+        });
+        word.recipientType = type;
+        word.recipientCount = count;
+        word.recipientId = `${type}${available[usedForType.length % available.length]}`;
+        return true;
       }
 
       function rollNextWord() {
@@ -1722,9 +1857,10 @@
           closeShowcase();
           return;
         }
-        const [word] = state.remaining.splice(index, 1);
+        const word = state.remaining[index];
+        if (!assignRecipient(word)) { closeShowcase(); showToast('ประเภทนี้ไม่มีหมายเลขที่ใช้งานได้ กรุณานำหมายเลขที่ข้ามออกหรือเพิ่มจำนวน'); return; }
+        state.remaining.splice(index, 1);
         word.drawnAt = new Date().toISOString();
-        word.recipientId = `${state.contestantType}${(state.used.length % state.contestantCount) + 1}`;
         state.used.push(word);
         state.history.push(word.id);
         state.currentId = word.id;
@@ -1819,6 +1955,7 @@
         state.roundNumber += 1;
         state.roundName = '';
         state.share = null;
+        state.skippedNumbers = [];
         persist();
         render();
         loadRoundHistory();
@@ -1969,7 +2106,6 @@
         scheduleSharedReportSave();
       });
       elements.contestantType.addEventListener('change', event => {
-        if (state.used.length) return;
         const contestantType = event.target.value.trim().toUpperCase();
         if (!/^[A-Z]{1,4}$/.test(contestantType)) {
           showToast('พิมพ์ตัวอักษรภาษาอังกฤษ 1–4 ตัว เช่น M หรือ G');
@@ -1983,7 +2119,6 @@
         scheduleSharedReportSave();
       });
       elements.contestantCount.addEventListener('change', event => {
-        if (state.used.length) return;
         const contestantCount = Number(event.target.value);
         if (!Number.isInteger(contestantCount) || contestantCount < 1 || contestantCount > 14) {
           showToast('ระบุจำนวนลำดับตั้งแต่ 1 ถึง 14');
@@ -1995,6 +2130,14 @@
         persist();
         render();
         scheduleSharedReportSave();
+      });
+      elements.skipTypeInput.addEventListener('change', event => {
+        const type = event.target.value.trim().toUpperCase();
+        if (!/^[A-Z]{1,4}$/.test(type)) { event.target.value = state.contestantType; showToast('กรอกประเภทภาษาอังกฤษ 1–4 ตัว'); return; }
+        event.target.value = type;
+      });
+      elements.addSkippedNumber.addEventListener('click', () => {
+        if (markNumberAbsent()) elements.skipNumberInput.value = '';
       });
       document.querySelector('#chooseFileButton').addEventListener('click', () => elements.fileInput.click());
       document.querySelector('#templateButton').addEventListener('click', downloadTemplate);
@@ -2129,6 +2272,7 @@
         if (event.key === STORAGE_KEY) { state = loadState(); render(); }
       });
       render();
+      void subscribeToAbsenceUpdates().catch(error => console.error('Could not subscribe to absence updates', error));
       setLoginLoading(false);
       elements.roundHistoryStatus.textContent = state.roundNumber > 1 ? 'กำลังโหลด…' : 'ยังไม่มีประวัติรอบก่อนหน้า';
       if (state.roundNumber > 1) loadRoundHistory();

@@ -3,10 +3,38 @@ alter table public.keyword_draw_reports
   add column if not exists round_number integer not null default 1,
   add column if not exists category text not null default 'M';
 
-alter table public.keyword_draw_reports
-  add constraint keyword_draw_reports_round_number_positive check (round_number > 0),
-  add constraint keyword_draw_reports_category_check check (category in ('M', 'G')),
-  add constraint keyword_draw_reports_event_round_unique unique (event_id, round_number);
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.keyword_draw_reports'::regclass
+      and conname = 'keyword_draw_reports_round_number_positive'
+  ) then
+    alter table public.keyword_draw_reports
+      add constraint keyword_draw_reports_round_number_positive check (round_number > 0);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.keyword_draw_reports'::regclass
+      and conname = 'keyword_draw_reports_category_check'
+  ) then
+    alter table public.keyword_draw_reports
+      add constraint keyword_draw_reports_category_check check (category in ('M', 'G'));
+  end if;
+
+  -- A previous partial migration may have created the unique index before
+  -- failing later. Check the relation name as well as the constraint catalog.
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.keyword_draw_reports'::regclass
+      and conname = 'keyword_draw_reports_event_round_unique'
+  ) and to_regclass('public.keyword_draw_reports_event_round_unique') is null then
+    alter table public.keyword_draw_reports
+      add constraint keyword_draw_reports_event_round_unique unique (event_id, round_number);
+  end if;
+end;
+$$;
 
 drop function if exists public.create_keyword_draw_report(uuid, text, text, integer, integer, jsonb);
 drop function if exists public.save_keyword_draw_report(uuid, text, text, integer, integer, jsonb);
@@ -96,7 +124,10 @@ as $$
           'share_id', h.share_id,
           'round_number', h.round_number,
           'category', h.category,
-          'draw_count', jsonb_array_length(h.draws),
+          'draw_count', jsonb_array_length(h.draws) - (
+            select count(*) from jsonb_array_elements(h.draws) as entry(value)
+            where entry.value->>'status' in ('absent', 'pending_absence')
+          ),
           'event_name', h.event_name
         ) order by h.round_number desc),
         '[]'::jsonb

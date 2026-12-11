@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092744">
+  <title>ระบบจับเวลา | จับคำ</title>
+  <script src="supabase-config.js"></script>
+  <link rel="icon" type="image/png" href="img/golo.png?v=20261205">
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; color: #163452; background: #edf5fc; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 22px; background: #edf5fc; }
+    .shell { width: min(1120px,100%); margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(24px,4vw,38px); }
+    .top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    a, button { font: inherit; }
+    .nav-link, button { min-height: 40px; padding: 9px 14px; border: 1px solid #cedef0; border-radius: 9px; color: #194978; background: #fff; text-decoration: none; cursor: pointer; }
+    button.primary { border-color: #0b4e9e; color: #fff; background: linear-gradient(135deg,#1269be,#073774); }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .session { color: #476782; font-size: 12px; }
+    .settings { margin: 0 0 18px; border: 1px solid #d9e6f4; border-radius: 12px; background: rgba(255,255,255,.87); box-shadow: 0 8px 26px rgba(20,55,90,.07); }
+    .settings summary { padding: 14px 17px; color: #58738c; font-size: 13px; cursor: pointer; }
+    .settings-body { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; padding: 0 17px 17px; }
+    .setting { display: grid; gap: 7px; color: #466783; font-size: 12px; }
+    .setting input[type=number] { width: 150px; min-height: 38px; padding: 7px 10px; border: 1px solid #d2e1f0; border-radius: 8px; color: #163452; font: inherit; }
+    .cover-setting { grid-column: 1/-1; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .cover-status { color: #8294a7; font-size: 11px; }
+    .timer-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+    .timer-card { display: grid; justify-items: center; align-content: center; min-height: min(56vh,470px); padding: 28px; border: 1px solid rgba(205,224,243,.9); border-radius: 18px; background: rgba(255,255,255,.9); box-shadow: 0 14px 38px rgba(20,55,90,.12); backdrop-filter: blur(5px); }
+    .timer-title { margin: 0; color: #315d83; font-size: 16px; font-weight: 600; }
+    .contestant-context { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 13px; border: 1px solid #e3edf6; border-radius: 10px; background: rgba(255,255,255,.78); }
+    /* Contestant IDs remain internal so results can be linked to the draw, but are not shown on the timer screen. */
+    .contestant-context, #shareResultsButton, #resultsLink { display: none !important; }
+    .contestant-context label { display: grid; gap: 4px; color: #71879b; font-size: 11px; }
+    .contestant-context input,.contestant-context select { min-width:110px; min-height:34px; padding:5px 8px; border:1px solid #dbe6f0; border-radius:7px; color:#163452; font:inherit; }
+    .contestant-context input:disabled,.contestant-context select:disabled { opacity:.6; }
+    .contestant-source { color:#8294a7; font-size:11px; }
+    .absence-list { display:flex; gap:7px; flex-wrap:wrap; margin:7px 0 0; padding:0; list-style:none; }
+    .absence-list li { padding:4px 8px; border:1px solid #e3edf6; border-radius:8px; color:#71879b; background:#f7fafd; font-size:11px; }
+    .key-label { margin-top: 8px; color: #8a9cad; font-size: 11px; }
+    .display { margin: 28px 0; color: #0a4384; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; font-size: clamp(52px,9vw,110px); font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1; text-shadow: 0 3px 18px rgba(5,55,113,.12); }
+    .display.running { color: #0758ae; }
+    .display.expired { color: #c64b3d; animation: pulse .7s ease 3; }
+    @keyframes pulse { 50% { transform: scale(1.04); } }
+    .timer-actions { display: flex; gap: 9px; }
+    .timer-actions .primary { min-width: 115px; }
+    .timer-actions button { padding: 8px 10px; font-size: 12px; }
+    .fullscreen-actions { display:flex; justify-content:flex-end; margin:0 0 12px; }
+    .stage-timer-dock { position:fixed; z-index:30; left:0; right:0; bottom:clamp(16px,4vh,48px); display:grid; justify-items:center; align-items:end; padding:0 14px; pointer-events:none; }
+    .stage-timer { grid-area:1/1; width:min(420px,calc(100vw - 28px)); margin:0 auto; padding:14px 18px; border:1px solid rgba(205,224,243,.9); border-radius:18px; background:rgba(255,255,255,.95); box-shadow:0 18px 60px rgba(0,20,45,.28); text-align:center; transform:translateY(calc(100% + 80px)); opacity:0; pointer-events:none; transition:transform .32s ease,opacity .32s ease; }
+    .stage-timer.visible { transform:translateY(0); opacity:1; pointer-events:auto; }
+    .stage-timer h2 { margin:0; color:#315d83; font-size:clamp(14px,2vw,20px); }
+    .stage-timer output { display:block; margin:7px 0; color:#0a4384; font:750 clamp(44px,9vw,76px)/1 ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; }
+    .stage-timer output.expired { color:#c64b3d; }
+    .stage-timer p { margin:0; color:#71879b; font-size:13px; }
+    :fullscreen .topbar, :fullscreen .fullscreen-actions, :fullscreen .settings, :fullscreen .contestant-context, :fullscreen .timer-grid, :fullscreen .help { display:none; }
+    :fullscreen body { padding:0; background-color:#0b1c30; background-image:var(--timer-fullscreen-image,none)!important; background-position:center; background-size:cover; background-repeat:no-repeat; }
+    :fullscreen #timerApp { width:100%; min-height:100vh; }
+    :fullscreen .stage-timer-dock { bottom:0; padding:0 14px clamp(18px,5vh,60px); }
+    .help { margin: 18px 0 0; color: #71879b; font-size: 12px; text-align: center; }
+    .auth { width: min(470px,100%); margin: 8vh auto; padding: 28px; border: 1px solid #d9e6f4; border-radius: 16px; background: #fff; box-shadow: 0 12px 36px rgba(20,55,90,.12); text-align: center; }
+    .auth[hidden], #timerApp[hidden] { display: none; }
+    .auth h1 { margin-bottom: 7px; font-size: 25px; }
+    .auth p { color: #71879b; font-size: 13px; line-height: 1.6; }
+    .auth form { display: grid; gap: 10px; margin: 20px 0 12px; text-align: left; }
+    .auth label { display: grid; gap: 5px; color: #466783; font-size: 12px; }
+    .auth input { min-height: 42px; padding: 9px 11px; border: 1px solid #d2e1f0; border-radius: 8px; font: inherit; }
+    #authStatus { min-height: 20px; color: #b24b3a; font-size: 12px; }
+    @media (max-width:680px) { body { padding: 14px; } .topbar { align-items: flex-start; flex-direction: column; } .timer-grid { grid-template-columns: 1fr; } .timer-card { min-height: 36vh; } .settings-body { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <section id="authGate" class="auth" hidden>
+    <h1>ระบบจับเวลา</h1>
+    <p>เข้าสู่ระบบบัญชีผู้ดูแลเพื่อใช้ตัวจับเวลาและตั้งค่าภาพปก</p>
+    <form id="loginForm">
+      <label>ชื่อผู้ใช้<input id="username" autocomplete="username" required></label>
+      <label>รหัสผ่าน<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">เข้าสู่ระบบ</button>
+    </form>
+    <button id="googleLogin" type="button">เข้าสู่ระบบด้วย Google</button>
+    <p id="authStatus" role="status"></p>
+  </section>
+  <main id="timerApp" class="shell" hidden>
+    <header class="topbar">
+      <div><p style="margin:0 0 5px;color:#65829b;font-size:12px">เครื่องมือประกวด</p><h1>ระบบจับเวลา</h1></div>
+      <div class="top-actions"><span id="sessionLabel" class="session"></span><a class="nav-link" href="randomizer.html">กลับหน้าสุ่มคำ</a><button id="signOut" type="button">ออกจากระบบ</button></div>
+    </header>
+    <div class="fullscreen-actions"><button id="fullscreenToggle" type="button">เปิดโหมดเต็มจอ</button></div>
+    <details class="settings">
+      <summary>ตั้งค่าระบบจับเวลา</summary>
+      <div class="settings-body">
+        <label class="setting">เวลาจัดเตรียมเวที/เก็บเวที (วินาที)<input id="duration1" type="number" min="1" max="3600" value="60"></label>
+        <label class="setting">เวลาการแสดง (วินาที)<input id="duration2" type="number" min="1" max="3600" value="60"></label>
+        <span id="settingsStatus" class="cover-status" style="grid-column:1/-1" role="status">ค่าระบบจะบันทึกใน Supabase</span>
+        <div class="setting cover-setting"><span>ภาพปก (ใช้ภาพเดียวกับทั้งหน้า)</span><input id="coverInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button id="removeCover" type="button" disabled>นำภาพออก</button><span id="coverStatus" class="cover-status">ยังไม่ได้เลือกรูป</span></div>
+      </div>
+    </details>
+    <div id="internalContestState" hidden>
+      <button id="shareResultsButton" type="button" hidden></button><a id="resultsLink" href="#" hidden></a>
+      <input id="contestantType" readonly value="M"><select id="contestantNumber" aria-label="หมายเลขผู้เข้าประกวด"></select>
+      <span id="contestantSource"></span><ul id="absenceList" aria-label="หมายเลขที่ไม่มาตามระบบสุ่มคำ"></ul>
+    </div>
+    <section class="timer-grid" aria-label="ตัวจับเวลาสองชุด">
+      <article class="timer-card" data-timer="1">
+        <h2 class="timer-title">จัดเตรียมเวที/เก็บเวที</h2><span class="key-label">กด Enter เพื่อเริ่ม / หยุด</span>
+        <output id="display1" class="display" aria-live="off">01:00.00</output>
+        <div class="timer-actions"><button id="toggle1" class="primary" type="button">เริ่ม</button><button id="reset1" type="button">ตั้งใหม่</button><button id="record1" type="button" hidden>ลองบันทึกผลอีกครั้ง</button></div><span id="recordStatus1" class="cover-status" role="status"></span>
+      </article>
+      <article class="timer-card" data-timer="2">
+        <h2 class="timer-title">การแสดง</h2><span class="key-label">กด Space เพื่อเริ่ม / หยุด</span>
+        <output id="display2" class="display" aria-live="off">01:00.00</output>
+        <div class="timer-actions"><button id="toggle2" class="primary" type="button">เริ่ม</button><button id="reset2" type="button">ตั้งใหม่</button><button id="record2" type="button" hidden>ลองบันทึกผลอีกครั้ง</button></div><span id="recordStatus2" class="cover-status" role="status"></span>
+      </article>
+    </section>
+    <p class="help">กด Enter เพื่อจับเวลาจัดเตรียมเวที/เก็บเวที · กด Space เพื่อจับเวลาการแสดง · เสียงติ้งดังเมื่อเริ่มและเมื่อหมดเวลา</p>
+  </main>
+  <div class="stage-timer-dock"><section id="stageTimer1" class="stage-timer" aria-label="จัดเตรียมเวที/เก็บเวที"><h2>จัดเตรียมเวที/เก็บเวที</h2><output id="stageDisplay1">01:00.00</output><p id="stageStatus1">กด Enter เพื่อเริ่มจับเวลา</p></section><section id="stageTimer2" class="stage-timer" aria-label="การแสดง"><h2>การแสดง</h2><output id="stageDisplay2">01:00.00</output><p id="stageStatus2">กด Space เพื่อเริ่มจับเวลา</p></section></div>
+  <dialog id="shareDialog" style="width:min(420px,calc(100vw - 28px));border:1px solid #d9e6f4;border-radius:16px;padding:22px;color:#163452"><h2 style="margin-top:0">แชร์ผลการจับเวลา</h2><p style="color:#71879b;font-size:13px">คัดลอกลิงก์หรือสแกน QR Code เพื่อเปิดหน้าผล</p><canvas id="shareQr" style="display:block;width:220px;height:220px;max-width:100%;margin:12px auto"></canvas><label for="shareUrl" style="position:absolute;left:-9999px">ลิงก์แชร์</label><input id="shareUrl" readonly style="width:100%;padding:10px;border:1px solid #d2e1f0;border-radius:8px"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="copyShareUrl" type="button">คัดลอกลิงก์</button><button id="closeShareDialog" type="button">ปิด</button></div><p id="shareQrStatus" class="cover-status" role="status"></p></dialog>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+    const db = createClient(window.SUPABASE_CONFIG.url, window.SUPABASE_CONFIG.publishableKey);
+    const authGate = document.querySelector('#authGate');
+    const timerApp = document.querySelector('#timerApp');
+    const authStatus = document.querySelector('#authStatus');
+    let user = null;
+    let audioContext = null;
+    let coverUrl = null;
+    let assetDbPromise = null;
+    let randomizerState = null;
+    let contestantRefreshBusy = false;
+    let contestantRefreshInterval = null;
+    let pairedContestant = null;
+    let contestantSequenceComplete = false;
+    let contestantRoundKey = '';
+    const storageKey = () => `contest-timer:${user.id}`;
+    const coverKey = () => `${user.id}:contest-timer-cover`;
+    const timers = [1, 2].map(index => ({
+      index, durationInput: document.querySelector(`#duration${index}`), display: document.querySelector(`#display${index}`),
+      toggle: document.querySelector(`#toggle${index}`), reset: document.querySelector(`#reset${index}`),
+      contestantType: document.querySelector('#contestantType'), contestantNumber: document.querySelector('#contestantNumber'),
+      stagePanel: document.querySelector(`#stageTimer${index}`), stageDisplay: document.querySelector(`#stageDisplay${index}`), stageStatus: document.querySelector(`#stageStatus${index}`),
+      recordButton: document.querySelector(`#record${index}`), recordStatus: document.querySelector(`#recordStatus${index}`),
+      duration: 60000, remaining: 60000, startedAt: 0, frame: 0, running: false, expired: false, finished: false, saving: false, participantAtStart: null, presentation: 'hidden'
+    }));
+    let shareId = null;
+    function format(ms) {
+      const centiseconds = Math.max(0, Math.ceil(ms / 10));
+      const seconds = Math.floor(centiseconds / 100);
+      const minutes = Math.floor(seconds / 60);
+      return `${String(minutes).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}.${String(centiseconds % 100).padStart(2,'0')}`;
+    }
+    async function saveSettings() {
+      if (!user) return;
+      const seconds = timers.map(timer => timer.duration / 1000);
+      try { localStorage.setItem(storageKey(), JSON.stringify({ durations: seconds })); } catch {}
+      document.querySelector('#settingsStatus').textContent = 'กำลังบันทึกการตั้งค่า…';
+      try {
+        const { data, error } = await db.from('keyword_timer_settings').upsert({ user_id:user.id, ...(shareId ? { share_id:shareId } : {}), duration_one_seconds:seconds[0], duration_two_seconds:seconds[1], updated_at:new Date().toISOString() }, { onConflict:'user_id' }).select('share_id').single();
+        if (error) throw error;
+        shareId = data.share_id;
+        const link = document.querySelector('#resultsLink');
+        link.href = `timer-results.html?id=${encodeURIComponent(shareId)}`;
+        link.hidden = false;
+        document.querySelector('#shareResultsButton').hidden = false;
+        document.querySelector('#settingsStatus').textContent = 'บันทึกการตั้งค่าใน Supabase แล้ว';
+      } catch (error) { document.querySelector('#settingsStatus').textContent = `บันทึก Supabase ไม่สำเร็จ: ${error.message}`; }
+    }
+    function paint(timer) {
+      const remaining = timer.running ? Math.max(0, timer.remaining - (performance.now() - timer.startedAt)) : timer.remaining;
+      timer.display.value = format(remaining);
+      timer.display.textContent = format(remaining);
+      timer.display.classList.toggle('running', timer.running);
+      timer.display.classList.toggle('expired', timer.expired);
+      timer.stageDisplay.value = format(remaining);
+      timer.stageDisplay.textContent = format(remaining);
+      timer.stageDisplay.classList.toggle('expired', timer.expired);
+      timer.stagePanel.classList.toggle('visible', timer.presentation !== 'hidden');
+      timer.stageStatus.textContent = timer.running ? 'กำลังจับเวลา' : (timer.presentation === 'stopped' ? 'หยุดเวลาแล้ว · กดปุ่มอีกครั้งเพื่อซ่อน' : 'กดปุ่มลัดเพื่อเริ่มจับเวลา');
+      timer.toggle.textContent = timer.running ? 'หยุดและบันทึก' : (timer.presentation === 'stopped' ? 'ซ่อนเวลา' : (timer.finished ? 'เริ่มใหม่' : (timer.remaining < timer.duration ? 'เริ่มต่อ' : 'เริ่ม')));
+      const participantLocked = Boolean(pairedContestant) || timers.some(item => item.running);
+      timer.contestantType.disabled = participantLocked;
+      timer.contestantNumber.disabled = participantLocked || contestantSequenceComplete;
+    }
+    function chime() {
+      try {
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') void audioContext.resume();
+        const now = audioContext.currentTime;
+        [[880,0],[1174.66,.14]].forEach(([frequency, offset]) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = 'sine'; oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(.19, now + offset + .015);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + offset + .42);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start(now + offset); oscillator.stop(now + offset + .44);
+        });
+      } catch (error) { console.warn('Timer chime unavailable', error); }
+    }
+    function tick(timer) {
+      if (!timer.running) return;
+      const remaining = timer.remaining - (performance.now() - timer.startedAt);
+      if (remaining <= 0) {
+        timer.remaining = 0; timer.running = false; timer.expired = true; timer.finished = true; timer.presentation = 'stopped';
+        cancelAnimationFrame(timer.frame); chime(); paint(timer); void saveResult(timer); return;
+      }
+      paint(timer); timer.frame = requestAnimationFrame(() => tick(timer));
+    }
+    function toggle(timer) {
+      if (timer.running) {
+        timer.remaining = Math.max(0, timer.remaining - (performance.now() - timer.startedAt));
+        timer.running = false; timer.finished = true; timer.presentation = 'stopped'; cancelAnimationFrame(timer.frame); chime(); paint(timer); void saveResult(timer); return;
+      }
+      if (timer.presentation === 'stopped') {
+        timer.presentation = 'hidden';
+        if (timers.every(item => item.finished && item.presentation === 'hidden')) {
+          advanceContestant();
+          pairedContestant = null;
+          timers.forEach(item => { item.expired = false; item.remaining = item.duration; paint(item); });
+        } else paint(timer);
+        return;
+      }
+      const contestantType = timer.contestantType.value.trim().toUpperCase();
+      const contestantNumber = Number(timer.contestantNumber.value);
+      if (!/^[A-Z]{1,4}$/.test(contestantType) || !Number.isInteger(contestantNumber) || contestantNumber < 1 || contestantNumber > 99) {
+        timer.recordStatus.textContent = 'ข้อมูลรอบปัจจุบันยังไม่พร้อม · ลองโหลดหน้าใหม่'; return;
+      }
+      const selectedContestant=pairedContestant||{type:contestantType,number:contestantNumber};
+      if ((randomizerState?.skippedNumbers || []).some(item => item.type === selectedContestant.type && item.number === selectedContestant.number)) { timer.recordStatus.textContent = 'รายชื่อถัดไปถูกบันทึกว่าไม่มา · กำลังข้ามไปคนถัดไป'; advanceContestant(); pairedContestant=null; return; }
+      pairedContestant=selectedContestant;
+      timer.participantAtStart = {...pairedContestant};
+      if (timer.finished || timer.remaining <= 0) { timer.remaining = timer.duration; timer.recordStatus.textContent = ''; timer.recordButton.hidden = true; }
+      timer.finished = false; timer.presentation = 'visible';
+      timer.expired = false; timer.running = true; timer.startedAt = performance.now();
+      chime(); paint(timer); timer.frame = requestAnimationFrame(() => tick(timer));
+    }
+    function advanceContestant() {
+      const type=pairedContestant?.type||randomizerState?.contestantType||document.querySelector('#contestantType').value;
+      const count=randomizerState?.contestantCount||0;
+      const current=Number(document.querySelector('#contestantNumber').value);
+      const absent=new Set((randomizerState?.skippedNumbers||[]).filter(item=>item.type===type).map(item=>item.number));
+      const next=Array.from({length:count},(_,index)=>index+1).find(number=>number>current&&!absent.has(number));
+      const selector=document.querySelector('#contestantNumber');
+      if(next){selector.value=String(next);document.querySelector('#contestantSource').textContent=`หมายเลขถัดไป ${type}${next} · เรียงตามลำดับ`;
+      }else{contestantSequenceComplete=true;selector.replaceChildren();const option=document.createElement('option');option.value='';option.textContent='ครบรายชื่อรอบนี้แล้ว';selector.append(option);document.querySelector('#contestantSource').textContent=`จับเวลาครบรายชื่อประเภท ${type} แล้ว`;
+      }
+    }
+    function reset(timer) {
+      timer.running = false; timer.expired = false; timer.finished = false; timer.remaining = timer.duration; timer.presentation = 'hidden';
+      timer.recordStatus.textContent = ''; timer.recordButton.hidden = true;
+      cancelAnimationFrame(timer.frame); paint(timer);
+      if (!timers.some(item => item.finished || item.running)) { pairedContestant = null; timers.forEach(paint); }
+    }
+    function elapsedLabel(milliseconds) {
+      const totalSeconds = Math.floor(milliseconds / 1000);
+      return `${Math.floor(totalSeconds / 60)} นาที ${String(totalSeconds % 60).padStart(2,'0')} วินาที`;
+    }
+    async function saveResult(timer) {
+      if (!timer.finished || timer.running || timer.saving) return;
+      const type = timer.participantAtStart?.type || timer.contestantType.value.trim().toUpperCase();
+      const number = timer.participantAtStart?.number || Number(timer.contestantNumber.value);
+      if (!/^[A-Z]{1,4}$/.test(type) || !Number.isInteger(number) || number < 1 || number > 99) {
+        timer.recordStatus.textContent = 'ข้อมูลรอบปัจจุบันยังไม่พร้อม · ลองโหลดหน้าใหม่';
+        timer.recordButton.hidden = false; return;
+      }
+      if (!shareId) {
+        timer.recordStatus.textContent = 'ลิงก์ผลยังไม่พร้อม · ตรวจสอบการตั้งค่า Supabase';
+        timer.recordButton.hidden = false; return;
+      }
+      timer.saving = true;
+      timer.recordButton.hidden = true;
+      const elapsedMs = Math.max(0, Math.round(timer.duration - timer.remaining));
+      const { error } = await db.from('keyword_timer_results').insert({
+        share_id: shareId, user_id: user.id, contestant_type: type,
+        contestant_number: number, timer_set: timer.index, elapsed_ms: elapsedMs,
+        duration_seconds: timer.duration / 1000
+      });
+      timer.saving = false;
+      if (error) {
+        timer.recordStatus.textContent = `บันทึกผลไม่สำเร็จ: ${error.message}`;
+        timer.recordButton.hidden = false; return;
+      }
+      timer.recordStatus.textContent = `บันทึกเวลาแล้ว · ใช้เวลา ${elapsedLabel(elapsedMs)}`;
+    }
+    timers.forEach(timer => {
+      timer.toggle.addEventListener('click', event => { toggle(timer); event.currentTarget.blur(); });
+      timer.reset.addEventListener('click', event => { reset(timer); event.currentTarget.blur(); });
+      timer.recordButton.addEventListener('click', event => { void saveResult(timer); event.currentTarget.blur(); });
+      timer.durationInput.addEventListener('change', () => {
+        const seconds = Number(timer.durationInput.value);
+        if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) { timer.durationInput.value = String(timer.duration / 1000); return; }
+        timer.duration = seconds * 1000;
+        if (!timer.running) timer.remaining = timer.duration;
+        timer.expired = false; timer.finished = false; void saveSettings(); paint(timer);
+      });
+      paint(timer);
+    });
+    document.querySelector('#fullscreenToggle').addEventListener('click', async () => {
+      try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); }
+      catch (error) { document.querySelector('#settingsStatus').textContent = `เปิดเต็มจอไม่ได้: ${error.message}`; }
+      document.activeElement?.blur();
+    });
+    document.addEventListener('fullscreenchange', () => { document.querySelector('#fullscreenToggle').textContent = document.fullscreenElement ? 'ออกจากเต็มจอ' : 'เปิดโหมดเต็มจอ'; });
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      const editing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT','BUTTON'].includes(target.tagName) || Boolean(target.closest('summary,a')));
+      if (editing || event.repeat) return;
+      if (event.key === 'Enter') { event.preventDefault(); toggle(timers[0]); }
+      if (event.code === 'Space') { event.preventDefault(); toggle(timers[1]); }
+    });
+    function openAssetDb() {
+      if (assetDbPromise) return assetDbPromise;
+      assetDbPromise = new Promise((resolve,reject) => {
+        const request = indexedDB.open(`keyword-draw-settings-${user.id}`,1);
+        request.onupgradeneeded = () => request.result.createObjectStore('assets');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('เปิดคลังภาพไม่สำเร็จ'));
+      });
+      return assetDbPromise;
+    }
+    async function readCover() {
+      const database = await openAssetDb();
+      return new Promise((resolve,reject) => {
+        const transaction = database.transaction('assets','readonly');
+        const request = transaction.objectStore('assets').get(coverKey());
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('อ่านภาพปกไม่สำเร็จ'));
+      });
+    }
+    async function applyCover(asset) {
+      if (coverUrl) URL.revokeObjectURL(coverUrl);
+      coverUrl = asset?.blob ? URL.createObjectURL(asset.blob) : null;
+      document.body.classList.toggle('has-cover', Boolean(coverUrl));
+      document.body.style.backgroundImage = '';
+      document.body.style.setProperty('--timer-fullscreen-image',coverUrl?`url("${coverUrl}")`:'none');
+      document.querySelector('#coverStatus').textContent = asset?.name || 'ยังไม่ได้เลือกรูป';
+      document.querySelector('#removeCover').disabled = !asset;
+    }
+    document.querySelector('#coverInput').addEventListener('change', async event => {
+      const file = event.target.files?.[0]; if (!file) return;
+      if (!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) {
+        document.querySelector('#coverStatus').textContent = 'เลือกรูป PNG, JPG, WebP หรือ GIF'; event.target.value = ''; return;
+      }
+      try {
+        const dbx = await openAssetDb();
+        await new Promise((resolve,reject) => {
+          const transaction = dbx.transaction('assets','readwrite');
+          transaction.objectStore('assets').put({blob:file,name:file.name},coverKey());
+          transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error);
+        });
+        await applyCover({blob:file,name:file.name});
+      } catch (error) { document.querySelector('#coverStatus').textContent = error.message || 'บันทึกรูปไม่สำเร็จ'; }
+      event.target.value = '';
+    });
+    document.querySelector('#removeCover').addEventListener('click', async () => {
+      const database = await openAssetDb();
+      await new Promise((resolve,reject) => {
+        const transaction = database.transaction('assets','readwrite');
+        transaction.objectStore('assets').delete(coverKey());
+        transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error);
+      });
+      await applyCover(null);
+    });
+    async function loadContestantSettings() {
+      if (!user || contestantRefreshBusy) return;
+      contestantRefreshBusy = true;
+      const hint = document.querySelector('#contestantSource');
+      try {
+        const {data,error}=await db.from('keyword_draw_user_states').select('state').eq('user_id',user.id).maybeSingle();
+        if(error)throw error;
+        if(!data?.state)throw new Error('ไม่พบข้อมูลรอบปัจจุบันในระบบสุ่มคำ');
+        const next=data.state;
+        const nextRoundKey=`${next.eventId||''}:${next.roundNumber||1}`;
+        if(contestantRoundKey&&nextRoundKey!==contestantRoundKey)contestantSequenceComplete=false;
+        contestantRoundKey=nextRoundKey;
+        const type=/^[A-Z]{1,4}$/.test(next.contestantType||'')?next.contestantType:'M';
+        const count=Number.isInteger(next.contestantCount)&&next.contestantCount>0?next.contestantCount:14;
+        const skipped=Array.isArray(next.skippedNumbers)?next.skippedNumbers.filter(item=>item&&/^[A-Z]{1,4}$/.test(item.type)&&Number.isInteger(item.number)&&item.number>0):[];
+        randomizerState={...next,contestantType:type,contestantCount:count,skippedNumbers:skipped};
+        const oldValue=Number(document.querySelector('#contestantNumber').value);
+        const participantLocked=Boolean(pairedContestant)||timers.some(timer=>timer.running);
+        if(!participantLocked)document.querySelector('#contestantType').value=type;
+        const absent=new Set(skipped.filter(item=>item.type===type).map(item=>item.number));
+        const available=Array.from({length:count},(_,index)=>index+1).filter(number=>!absent.has(number));
+        const selector=document.querySelector('#contestantNumber');
+        if(!participantLocked&&!contestantSequenceComplete){
+          selector.replaceChildren();
+          available.forEach(number=>{const option=document.createElement('option');option.value=String(number);option.textContent=`${type}${number}`;selector.append(option);});
+          const nextInSequence=available.find(number=>number>oldValue);
+          if(available.length)selector.value=String(available.includes(oldValue)?oldValue:(oldValue>0&&nextInSequence?nextInSequence:available[0]));
+          else {const option=document.createElement('option');option.value='';option.textContent='ไม่มีหมายเลขที่พร้อมใช้งาน';selector.append(option);}
+        }
+        if(!participantLocked)selector.disabled=contestantSequenceComplete;
+        const list=document.querySelector('#absenceList');list.replaceChildren();
+        skipped.filter(item=>item.type===type).sort((a,b)=>a.number-b.number).forEach(item=>{const row=document.createElement('li');row.textContent=`${type}${item.number} · ไม่มา`;list.append(row);});
+        const round=next.roundName?` · ${next.roundName}`:` · รอบที่ ${next.roundNumber||1}`;
+        hint.textContent=`เชื่อมข้อมูลรอบปัจจุบันจากระบบสุ่มคำแล้ว${round} · คนไม่มา ${absent.size} คน`;
+      } catch(error) { hint.textContent=`โหลดข้อมูลระบบสุ่มคำไม่สำเร็จ: ${error.message}`; }
+      finally { contestantRefreshBusy=false; }
+    }
+    window.addEventListener('storage',event=>{if(event.key===`จับคำ.keyword-draw.v1:${user?.id}`)void loadContestantSettings();});
+    let qrCodeLibraryPromise = null;
+    document.querySelector('#shareResultsButton').addEventListener('click', async () => {
+      const link = document.querySelector('#resultsLink');
+      if (!shareId || !link.href) return;
+      document.querySelector('#shareUrl').value = link.href;
+      const dialog = document.querySelector('#shareDialog');
+      dialog.showModal();
+      const status = document.querySelector('#shareQrStatus'); status.textContent = 'กำลังสร้าง QR Code…';
+      try {
+        qrCodeLibraryPromise ||= import('https://esm.sh/qrcode@1.5.4').then(module => module.default || module);
+        const QRCode = await qrCodeLibraryPromise;
+        await QRCode.toCanvas(document.querySelector('#shareQr'),link.href,{width:220,margin:1,color:{dark:'#123c68',light:'#ffffff'}});
+        status.textContent = 'สแกน QR Code เพื่อดูผลแบบเรียลไทม์';
+      } catch (error) { status.textContent = `สร้าง QR Code ไม่สำเร็จ: ${error.message}`; }
+    });
+    document.querySelector('#copyShareUrl').addEventListener('click', async () => {
+      const input = document.querySelector('#shareUrl');
+      try { await navigator.clipboard.writeText(input.value); document.querySelector('#shareQrStatus').textContent = 'คัดลอกลิงก์แล้ว'; }
+      catch { input.select(); document.execCommand('copy'); document.querySelector('#shareQrStatus').textContent = 'คัดลอกลิงก์แล้ว'; }
+    });
+    document.querySelector('#closeShareDialog').addEventListener('click', () => document.querySelector('#shareDialog').close());
+    async function showApp(authUser) {
+      user = authUser;
+      authGate.hidden = true; timerApp.hidden = false;
+      document.querySelector('#sessionLabel').textContent = user.email || 'เข้าสู่ระบบแล้ว';
+      try {
+        await loadContestantSettings();
+        if(!contestantRefreshInterval)contestantRefreshInterval=setInterval(()=>void loadContestantSettings(),3500);
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || 'null');
+        timers.forEach((timer,index) => {
+          const seconds = Number(saved?.durations?.[index]);
+          if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600) { timer.duration = timer.remaining = seconds*1000; timer.durationInput.value = String(seconds); paint(timer); }
+        });
+        const { data, error } = await db.from('keyword_timer_settings').select('share_id,duration_one_seconds,duration_two_seconds').eq('user_id',user.id).maybeSingle();
+        if (error) throw error;
+        if (data) {
+          shareId = data.share_id;
+          document.querySelector('#resultsLink').href = `timer-results.html?id=${encodeURIComponent(shareId)}`;
+          document.querySelector('#resultsLink').hidden = false;
+          document.querySelector('#shareResultsButton').hidden = false;
+          timers.forEach((timer,index) => {
+            const seconds = Number(index === 0 ? data.duration_one_seconds : data.duration_two_seconds);
+            if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600) { timer.duration = timer.remaining = seconds*1000; timer.durationInput.value = String(seconds); paint(timer); }
+          });
+        }
+        else await saveSettings();
+        document.querySelector('#settingsStatus').textContent = 'ค่าระบบจับเวลาบันทึกใน Supabase แล้ว';
+        await applyCover(await readCover());
+      } catch (error) {
+        document.querySelector('#settingsStatus').textContent = `เชื่อมต่อค่าจับเวลาใน Supabase ไม่ได้: ${error.message}`;
+        try { await applyCover(await readCover()); } catch (assetError) { document.querySelector('#coverStatus').textContent = assetError.message || 'เรียกคืนภาพปกไม่สำเร็จ'; }
+      }
+    }
+    const session = await db.auth.getSession();
+    if (session.error) { authGate.hidden = false; authStatus.textContent = session.error.message; }
+    else if (session.data.session?.user) await showApp(session.data.session.user);
+    else authGate.hidden = false;
+    document.querySelector('#loginForm').addEventListener('submit', async event => {
+      event.preventDefault(); authStatus.textContent = 'กำลังเข้าสู่ระบบ…';
+      try {
+        const response = await fetch(`${window.SUPABASE_CONFIG.url}/functions/v1/admin-login`, { method:'POST', headers:{'Content-Type':'application/json','apikey':window.SUPABASE_CONFIG.publishableKey}, body:JSON.stringify({username:document.querySelector('#username').value.trim(),password:document.querySelector('#password').value}) });
+        const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || 'เข้าสู่ระบบไม่สำเร็จ');
+        const {data,error} = await db.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token}); if (error) throw error;
+        await showApp(data.user);
+      } catch (error) { authStatus.textContent = error.message || 'เข้าสู่ระบบไม่สำเร็จ'; }
+    });
+    document.querySelector('#googleLogin').addEventListener('click', async () => {
+      const {error} = await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:`${location.origin}${location.pathname}`}});
+      if (error) authStatus.textContent = error.message;
+    });
+    document.querySelector('#signOut').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+  </script>
+</body>
+</html>

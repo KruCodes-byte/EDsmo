@@ -114,7 +114,10 @@ as $$
           'round_name', h.round_name,
           'category', h.category,
           'contestant_count', h.contestant_count,
-          'draw_count', jsonb_array_length(h.draws),
+          'draw_count', jsonb_array_length(h.draws) - (
+            select count(*) from jsonb_array_elements(h.draws) as entry(value)
+            where entry.value->>'status' in ('absent', 'pending_absence')
+          ),
           'event_name', h.event_name
         ) order by h.round_number desc),
         '[]'::jsonb

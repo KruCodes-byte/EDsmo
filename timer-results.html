@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092744">
+  <title>ผลการจับเวลา | จับคำ</title>
+  <script src="supabase-config.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 26px 16px; color: #163452; background: #edf5fc; font: 15px Arial,sans-serif; }
+    main { width: min(1000px,100%); margin: 0 auto; padding: 24px; border: 1px solid #d9e6f4; border-radius: 15px; background: white; box-shadow: 0 12px 34px rgba(20,55,90,.1); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: clamp(24px,4vw,34px); }
+    #status { min-height: 20px; margin: 12px 0; color: #71879b; font-size: 12px; }
+    #status.error { color: #b24b3a; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    a,button { min-height: 38px; padding: 8px 12px; border: 1px solid #d2e1f0; border-radius: 8px; color: #194978; background: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th,td { padding: 12px 10px; border-bottom: 1px solid #e3edf6; text-align: left; white-space: nowrap; }
+    th { color: #315d83; background: #f3f8fd; font-size: 13px; }
+    td.time { color: #0a4384; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric: tabular-nums; font-weight: 700; }
+    #empty { padding: 28px; color: #71879b; text-align: center; }
+    #empty[hidden] { display: none; }
+    .absence-editor { margin:14px 0; padding:12px 14px; border:1px solid #e3edf6; border-radius:10px; background:#fbfdff; }
+    .absence-editor summary { color:#71879b; font-size:12px; cursor:pointer; }
+    .absence-editor form { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .absence-editor label { display:grid; gap:4px; color:#71879b; font-size:10px; }
+    .absence-editor input { width:96px; min-height:34px; padding:5px 8px; border:1px solid #dbe6f0; border-radius:7px; color:#163452; font:inherit; }
+    .absence-editor ul { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; padding:0; list-style:none; }
+    .absence-editor li { display:flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid #e3edf6; border-radius:8px; color:#71879b; background:#f7fafd; font-size:11px; }
+    .absence-editor li button { min-height:auto; padding:2px 5px; border:0; color:#8a9cad; background:transparent; font-size:10px; }
+    @media(max-width:580px) { main { padding: 17px; } th,td { padding: 10px 8px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div><p style="margin:0 0 5px;color:#71879b;font-size:12px">ผลการแข่งขัน</p><h1>ผลการจับเวลา</h1></div><div class="actions"><button id="share" type="button">แชร์ / QR Code</button><a href="timer.html">กลับหน้าจับเวลา</a><button id="refresh" type="button">รีเฟรช</button></div></header>
+    <p id="status" role="status">กำลังโหลดผล…</p>
+    <details id="absenceEditor" class="absence-editor"><summary>จัดการคนไม่มาในรอบนี้</summary><p id="absenceEditHint" style="color:#71879b;font-size:11px">แก้ไขแล้วระบบสุ่มคำและผลจับเวลาจะอัปเดตตามกัน</p><form id="absenceForm"><label>ประเภท<input id="absenceType" maxlength="4" value="M" required></label><label>หมายเลข<input id="absenceNumber" type="number" min="1" max="99" required></label><button type="submit">บันทึกว่าไม่มา</button><span id="absenceEditStatus" role="status" style="color:#71879b;font-size:11px"></span></form><ul id="absenceEditList"></ul></details>
+    <div id="empty" hidden>ยังไม่มีผลการจับเวลา</div>
+    <div class="table-wrap"><table><thead><tr><th>ประเภทและหมายเลข</th><th>จัดเตรียมเวที · ชุดที่ 1</th><th>ระหว่างการแสดง · ชุดที่ 2</th><th>สถานะ</th><th>บันทึกล่าสุด</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </main>
+  <dialog id="shareDialog" style="width:min(420px,calc(100vw - 28px));border:1px solid #d9e6f4;border-radius:16px;padding:22px;color:#163452"><h2 style="margin-top:0">แชร์ผลการจับเวลา</h2><p style="color:#71879b;font-size:13px">สแกน QR Code หรือคัดลอกลิงก์เพื่อเปิดผลแบบเรียลไทม์</p><canvas id="shareQr" style="display:block;width:220px;height:220px;max-width:100%;margin:12px auto"></canvas><input id="shareUrl" readonly style="width:100%;padding:10px;border:1px solid #d2e1f0;border-radius:8px"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="copyShareUrl" type="button">คัดลอกลิงก์</button><button id="closeShareDialog" type="button">ปิด</button></div><p id="shareQrStatus" class="cover-status" role="status"></p></dialog>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+    const db = createClient(window.SUPABASE_CONFIG.url,window.SUPABASE_CONFIG.publishableKey);
+    const shareId = new URLSearchParams(location.search).get('id');
+    const status = document.querySelector('#status');
+    const body = document.querySelector('#rows');
+    const empty = document.querySelector('#empty');
+    let qrCodeLibraryPromise = null;
+    let activeUser = null;
+    function timeLabel(milliseconds) {
+      const total = Math.max(0,Math.floor(Number(milliseconds)/1000));
+      return `${Math.floor(total/60)} นาที ${String(total%60).padStart(2,'0')} วินาที`;
+    }
+    async function loadResults() {
+      if (!/^[0-9a-f-]{36}$/i.test(shareId || '')) { status.textContent = 'ลิงก์ผลไม่ถูกต้อง'; status.classList.add('error'); return; }
+      const [resultsResponse,absenceResponse,settingsResponse] = await Promise.all([
+        db.rpc('get_keyword_timer_results',{p_share_id:shareId}),
+        db.rpc('get_keyword_timer_absences',{p_share_id:shareId}),
+        db.rpc('get_keyword_timer_contestant_settings',{p_share_id:shareId})
+      ]);
+      const {data,error} = resultsResponse;
+      if (error) { status.textContent = `โหลดผลไม่สำเร็จ: ${error.message}`; status.classList.add('error'); return; }
+      if (absenceResponse.error) { status.textContent = `โหลดรายการไม่มาไม่ได้: ${absenceResponse.error.message}`; status.classList.add('error'); return; }
+      if (settingsResponse.error) { status.textContent = `โหลดประเภทผู้เข้าประกวดไม่ได้: ${settingsResponse.error.message}`; status.classList.add('error'); return; }
+      const currentSettings=settingsResponse.data?.[0];
+      if(currentSettings){if(document.activeElement!==document.querySelector('#absenceType'))document.querySelector('#absenceType').value=currentSettings.contestant_type;document.querySelector('#absenceNumber').max=String(currentSettings.contestant_count);}
+      renderAbsenceEditor(absenceResponse.data || []);
+      body.replaceChildren();
+      const contestants = new Map();
+      (data || []).forEach(result => {
+        const key = `${result.contestant_type}${result.contestant_number}`;
+        if (!contestants.has(key)) contestants.set(key,{ type:result.contestant_type, number:result.contestant_number, stage:null, performance:null, latest:result.recorded_at });
+        const contestant = contestants.get(key);
+        if (!contestant.latest || new Date(result.recorded_at) > new Date(contestant.latest)) contestant.latest = result.recorded_at;
+        if (result.timer_set === 1 && !contestant.stage) contestant.stage = result;
+        if (result.timer_set === 2 && !contestant.performance) contestant.performance = result;
+      });
+      (absenceResponse.data || []).forEach(item => {
+        const key = `${item.contestant_type}${item.contestant_number}`;
+        if (!contestants.has(key)) contestants.set(key,{type:item.contestant_type,number:item.contestant_number,stage:null,performance:null,latest:item.marked_at,absent:true});
+        else { const row=contestants.get(key); row.absent=true; if(!row.latest||new Date(item.marked_at)>new Date(row.latest))row.latest=item.marked_at; }
+      });
+      Array.from(contestants.values()).sort((a,b)=>a.type.localeCompare(b.type)||a.number-b.number).forEach(result => {
+        const row = document.createElement('tr');
+        const values = [
+          `${result.type}${result.number}`,
+          result.stage ? timeLabel(result.stage.elapsed_ms) : '—',
+          result.performance ? timeLabel(result.performance.elapsed_ms) : '—',
+          result.absent ? 'ไม่มา' : 'เข้าร่วม',
+          new Date(result.latest).toLocaleString('th-TH')
+        ];
+        values.forEach((value,index) => { const cell = document.createElement('td'); cell.textContent = value; if(index===1||index===2)cell.className='time'; row.append(cell); });
+        body.append(row);
+      });
+      empty.hidden = Boolean(contestants.size);
+      status.classList.remove('error');
+      status.textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH')} · ${contestants.size} คน`;
+    }
+    document.querySelector('#refresh').addEventListener('click',loadResults);
+    document.querySelector('#share').addEventListener('click',async()=>{
+      const url = new URL(location.href); document.querySelector('#shareUrl').value = url.href;
+      document.querySelector('#shareDialog').showModal();
+      const status = document.querySelector('#shareQrStatus'); status.textContent = 'กำลังสร้าง QR Code…';
+      try { qrCodeLibraryPromise ||= import('https://esm.sh/qrcode@1.5.4').then(module=>module.default||module); const QRCode=await qrCodeLibraryPromise; await QRCode.toCanvas(document.querySelector('#shareQr'),url.href,{width:220,margin:1,color:{dark:'#123c68',light:'#ffffff'}}); status.textContent='สแกน QR Code เพื่อเปิดผลแบบเรียลไทม์'; }
+      catch(error) { status.textContent=`สร้าง QR Code ไม่สำเร็จ: ${error.message}`; }
+    });
+    document.querySelector('#copyShareUrl').addEventListener('click',async()=>{const input=document.querySelector('#shareUrl');try{await navigator.clipboard.writeText(input.value);document.querySelector('#shareQrStatus').textContent='คัดลอกลิงก์แล้ว';}catch{input.select();document.execCommand('copy');document.querySelector('#shareQrStatus').textContent='คัดลอกลิงก์แล้ว';}});
+    document.querySelector('#closeShareDialog').addEventListener('click',()=>document.querySelector('#shareDialog').close());
+    async function changeAbsence(type,number,markAbsent) {
+      const {error}=await db.rpc('manage_keyword_timer_absence',{p_share_id:shareId,p_contestant_type:type,p_contestant_number:number,p_mark_absent:markAbsent});
+      if(error)throw error;
+      document.querySelector('#absenceEditStatus').textContent=markAbsent?`บันทึก ${type}${number} ว่าไม่มาแล้ว`:`นำ ${type}${number} ออกจากรายการไม่มาแล้ว`;
+      await loadResults();
+    }
+    function renderAbsenceEditor(absences) {
+      const editor=document.querySelector('#absenceEditor');
+      if(!activeUser){document.querySelector('#absenceEditHint').innerHTML='เข้าสู่ระบบด้วยบัญชีผู้ดูแลเจ้าของลิงก์เพื่อแก้ไข · <a href="timer.html">ไปหน้าเข้าสู่ระบบ</a>';document.querySelector('#absenceForm').hidden=true;}
+      else document.querySelector('#absenceForm').hidden=false;
+      const list=document.querySelector('#absenceEditList');list.replaceChildren();
+      absences.forEach(item=>{const li=document.createElement('li');const text=document.createElement('span');text.textContent=`${item.contestant_type}${item.contestant_number} · ไม่มา`;li.append(text);if(activeUser){const remove=document.createElement('button');remove.type='button';remove.textContent='นำออก';remove.addEventListener('click',async()=>{try{await changeAbsence(item.contestant_type,item.contestant_number,false);}catch(error){document.querySelector('#absenceEditStatus').textContent=`แก้ไขไม่สำเร็จ: ${error.message}`;}});li.append(remove);}list.append(li);});
+    }
+    document.querySelector('#absenceForm').addEventListener('submit',async event=>{
+      event.preventDefault();const type=document.querySelector('#absenceType').value.trim().toUpperCase();const number=Number(document.querySelector('#absenceNumber').value);
+      const maxNumber=Number(document.querySelector('#absenceNumber').max)||99;
+      if(!/^[A-Z]{1,4}$/.test(type)||!Number.isInteger(number)||number<1||number>maxNumber){document.querySelector('#absenceEditStatus').textContent=`กรอกประเภทภาษาอังกฤษ 1–4 ตัว และหมายเลข 1–${maxNumber}`;return;}
+      try{await changeAbsence(type,number,true);document.querySelector('#absenceNumber').value='';}catch(error){document.querySelector('#absenceEditStatus').textContent=`แก้ไขไม่สำเร็จ: ${error.message}`;}
+    });
+    const {data:authData}=await db.auth.getSession();
+    if(authData.session?.user){const {data:ownerData}=await db.from('keyword_timer_settings').select('user_id').eq('share_id',shareId).maybeSingle();if(ownerData?.user_id===authData.session.user.id)activeUser=authData.session.user;}
+    void loadResults();
+    if (/^[0-9a-f-]{36}$/i.test(shareId || '')) {
+      const timerChannel = db.channel(`keyword-timer:${shareId}`,{config:{private:true}})
+        .on('broadcast',{event:'INSERT'},()=>void loadResults())
+        .on('broadcast',{event:'UPDATE'},()=>void loadResults())
+        .on('broadcast',{event:'DELETE'},()=>void loadResults())
+        .subscribe();
+      window.addEventListener('pagehide',()=>{void db.removeChannel(timerChannel);},{once:true});
+    }
+    setInterval(loadResults,5000);
+  </script>
+</body>
+</html>

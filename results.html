@@ -24,6 +24,27 @@
     .round-picker select { min-width: min(360px, 100%); height: 38px; padding: 0 10px; border: 1px solid #d7e7f3; border-radius: 5px; color: #142b43; background: white; font: inherit; font-weight: 400; }
     .result-order { margin: 14px 0 6px; }
     .result-order select { min-width: 230px; }
+    .next-round-panel { margin: 10px 0; padding: 0; border: 0; background: transparent; }
+    .next-round-panel[hidden] { display: none; }
+    .next-round-panel summary { width: fit-content; padding: 4px 0; color: #8797a8; font-size: 12px; font-weight: 400; cursor: pointer; }
+    .next-round-panel summary:hover { color: #426783; }
+    .next-round-content { display: grid; gap: 12px; margin-top: 8px; padding: 12px; border: 1px solid #e4edf5; border-radius: 6px; background: #f8fbfe; }
+    .next-round-panel p { margin: 0; color: #61778d; line-height: 1.55; }
+    .next-round-fields { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+    .next-round-fields label { display: grid; gap: 5px; color: #426783; font-size: 12px; font-weight: 600; }
+    .next-round-fields input { min-height: 40px; width: 180px; padding: 8px 10px; border: 1px solid #d7e7f3; border-radius: 5px; color: #142b43; background: white; font: inherit; }
+    #nextRoundStatus.error { color: #b24b3a; }
+    .absence-tools { margin: 8px 0; padding: 0; border: 0; background: transparent; }
+    .absence-tools summary { width: fit-content; padding: 4px 0; color: #8797a8; font-size: 12px; cursor: pointer; }
+    .absence-content { display: grid; gap: 10px; margin-top: 7px; padding: 12px; border: 1px solid #e8eef4; border-radius: 6px; background: #fbfdff; }
+    .absence-tools h2 { margin: 0; color: #657b91; font-size: 12px; font-weight: 600; }
+    .absence-fields { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+    .absence-fields label { display: grid; gap: 4px; color: #71849a; font-size: 11px; }
+    .absence-fields input { width: 90px; min-height: 36px; padding: 6px 8px; border: 1px solid #d7e7f3; border-radius: 5px; font: inherit; }
+    .absence-tools button { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+    #absenceStatus { margin: 0; color: #71849a; font-size: 12px; }
+    #absenceStatus.error { color: #b24b3a; }
+    #absenceList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
     #status { margin: 16px 0; color: #71849a; }
     #status.error { color: #b24b3a; }
     .table-wrap { overflow-x: auto; }
@@ -57,6 +78,30 @@
     <label class="round-picker" for="roundSelect">เลือกดูรอบที่ผ่านมา
       <select id="roundSelect" aria-label="เลือกประวัติรอบกิจกรรม"></select>
     </label>
+    <details id="nextRoundPanel" class="next-round-panel" hidden>
+      <summary id="nextRoundHeading">ตั้งค่าประเภทและจำนวนสำหรับการสุ่มถัดไป</summary>
+      <div class="next-round-content">
+      <p id="nextRoundStatus" role="status">กำลังตรวจสอบสิทธิ์…</p>
+      <div class="next-round-fields">
+        <label for="nextRoundType">ตัวอักษรประเภท<input id="nextRoundType" maxlength="4" autocomplete="off" spellcheck="false" value="M"></label>
+        <label for="nextRoundCount">จำนวนลำดับ<input id="nextRoundCount" type="number" min="1" max="14" step="1" value="14"></label>
+        <button id="startNextRound" type="button" disabled>บันทึกการตั้งค่า</button>
+      </div>
+      </div>
+    </details>
+    <details id="absenceTools" class="absence-tools" hidden>
+      <summary id="absenceHeading">จัดการหมายเลขที่ไม่มา</summary>
+      <div class="absence-content">
+      <h2>หมายเลขที่ขึ้นแถวแล้วจะแสดงในตารางผล ส่วนรายการที่ยังไม่ถึงคิวจะแสดงว่า “รอถึงคิว” ที่นี่</h2>
+      <p id="absenceStatus" role="status">กำลังตรวจสอบสิทธิ์…</p>
+      <div class="absence-fields">
+        <label>ประเภท<input id="absenceType" maxlength="4" value="M" autocomplete="off"></label>
+        <label>หมายเลข<input id="absenceNumber" type="number" min="1" max="99" placeholder="เช่น 3"></label>
+        <button id="markAbsentButton" type="button" disabled>บันทึกว่าไม่มา</button>
+      </div>
+      <ul id="absenceList" aria-label="รายการผู้ไม่มา"></ul>
+      </div>
+    </details>
     <p id="status" role="status">กำลังโหลดผลการสุ่ม…</p>
     <div class="table-wrap">
       <table>
@@ -77,6 +122,17 @@
       const exportButton = document.querySelector('#exportButton');
       const roundSelect = document.querySelector('#roundSelect');
       const orderSelect = document.querySelector('#resultOrder');
+      const nextRoundPanel = document.querySelector('#nextRoundPanel');
+      const nextRoundStatus = document.querySelector('#nextRoundStatus');
+      const nextRoundType = document.querySelector('#nextRoundType');
+      const nextRoundCount = document.querySelector('#nextRoundCount');
+      const startNextRound = document.querySelector('#startNextRound');
+      const absenceTools = document.querySelector('#absenceTools');
+      const absenceStatus = document.querySelector('#absenceStatus');
+      const absenceType = document.querySelector('#absenceType');
+      const absenceNumber = document.querySelector('#absenceNumber');
+      const markAbsentButton = document.querySelector('#markAbsentButton');
+      const absenceList = document.querySelector('#absenceList');
       const orderStorageKey = 'keyword-results-order';
       let resultOrder = 'oldest-first';
       try {
@@ -88,7 +144,16 @@
       let loading = false;
       let reloadAfterLoad = false;
       let reportChannel = null;
+      let legacyFallbackStarted = false;
       let lastReport = null;
+      let ownerState = null;
+      let ownerId = null;
+      let absenceOwnerState = null;
+      function reportRoundLabel(data) {
+        if (data?.round_name) return data.round_name;
+        if (data?.round_number != null && Number.isInteger(Number(data.round_number))) return `รอบที่ ${data.round_number}`;
+        return 'ผลการสุ่ม';
+      }
       function formatTime(ms) {
         if (!Number.isFinite(ms)) return '';
         const cs = Math.max(0, Math.floor(ms / 10));
@@ -96,20 +161,21 @@
       }
       function render(data) {
         lastReport = data;
-        const draws = Array.isArray(data.draws) ? [...data.draws] : [];
+        const draws = Array.isArray(data.draws) ? data.draws.filter(draw => draw.status !== 'pending_absence') : [];
         if (resultOrder === 'newest-first') draws.reverse();
         exportRows = draws.map(draw => [
           draw.drawnAt ? new Date(draw.drawnAt).toLocaleString('th-TH') : '',
           data.event_name || '',
-          draw.text || '',
-          draw.recipientId || '',
-          formatTime(draw.timeUsedMs)
+          draw.status === 'absent' ? '—' : (draw.text || ''),
+          draw.status === 'absent' ? `${draw.recipientId || ''} · ไม่มา` : (draw.recipientId || ''),
+          draw.status === 'absent' ? 'ไม่มา' : formatTime(draw.timeUsedMs)
         ]);
-        const roundTitle = data.round_name || `รอบที่ ${data.round_number}`;
+        const roundTitle = reportRoundLabel(data);
         document.querySelector('#eventName').textContent = [data.event_name, roundTitle].filter(Boolean).join(' · ');
-        document.querySelector('#drawCount').textContent = `${draws.length} ครั้ง`;
+        document.querySelector('#drawCount').textContent = `${draws.filter(draw => draw.status !== 'absent').length} ครั้ง`;
         document.querySelector('#remainingCount').textContent = String(data.remaining_count ?? 0);
         renderRoundOptions(data.rounds || []);
+        renderAbsenceList(data);
         const body = document.querySelector('#resultsBody');
         body.replaceChildren();
         exportRows.forEach(row => {
@@ -119,18 +185,258 @@
         });
         status.textContent = `อัปเดต ${new Date(data.updated_at).toLocaleTimeString('th-TH')}`;
         exportButton.disabled = false;
+        void prepareNextRoundControls(data);
+      }
+
+      async function prepareNextRoundControls(report) {
+        nextRoundPanel.hidden = false;
+        startNextRound.disabled = true;
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (!user) {
+          nextRoundStatus.textContent = 'ตั้งค่ารอบถัดไปได้เมื่อเปิดลิงก์นี้ในเบราว์เซอร์ที่เข้าสู่ระบบบัญชีผู้ดูแล';
+          return;
+        }
+        const { data, error } = await supabaseClient.from('keyword_draw_user_states')
+          .select('state,updated_at').eq('user_id', user.id).maybeSingle();
+        if (error || !data?.state) {
+          nextRoundStatus.textContent = 'ไม่พบบัญชีผู้ดูแลที่เป็นเจ้าของลิงก์ผลนี้';
+          return;
+        }
+        const state = data.state;
+        if (state?.share?.shareId !== report.share_id || state?.eventId !== report.event_id
+            || Number(state?.roundNumber) !== Number(report.round_number)) {
+          nextRoundStatus.textContent = 'ลิงก์นี้ไม่ใช่รอบปัจจุบันของบัญชีนี้ จึงตั้งค่ารอบถัดไปจากลิงก์นี้ไม่ได้';
+          return;
+        }
+        ownerId = user.id;
+        ownerState = state;
+        absenceOwnerState = state;
+        absenceTools.hidden = false;
+        absenceType.value = state.contestantType || report.category || 'M';
+        absenceStatus.textContent = 'แก้ไขรายการนี้ได้เฉพาะผู้ดูแล และผลจะอัปเดตสด';
+        markAbsentButton.disabled = false;
+        renderAbsenceList(report);
+        nextRoundPanel.hidden = false;
+        nextRoundType.value = state.contestantType || report.category || 'M';
+        nextRoundCount.value = String(state.contestantCount || report.contestant_count || 14);
+        nextRoundStatus.textContent = 'เปลี่ยนประเภทหรือจำนวนได้ระหว่างรอบ การตั้งค่าจะมีผลกับคำที่สุ่มครั้งต่อไป';
+        startNextRound.disabled = false;
+      }
+
+      async function saveAbsentNumbers() {
+        if (!absenceOwnerState || !ownerId || !lastReport) return;
+        const type = absenceType.value.trim().toUpperCase();
+        const number = Number(absenceNumber.value);
+        const count = Number(absenceOwnerState.contestantCount || 14);
+        if (!/^[A-Z]{1,4}$/.test(type) || !Number.isInteger(number) || number < 1 || number > count) {
+          absenceStatus.textContent = `กรอกประเภทภาษาอังกฤษ 1–4 ตัวและหมายเลข 1–${count}`;
+          absenceStatus.classList.add('error'); return;
+        }
+        absenceStatus.classList.remove('error');
+        markAbsentButton.disabled = true;
+        const state = absenceOwnerState;
+        state.skippedNumbers = Array.isArray(state.skippedNumbers) ? state.skippedNumbers : [];
+        if (!state.skippedNumbers.some(item => item.type === type && Number(item.number) === number)) {
+          state.skippedNumbers.push({ type, number, markedAt: new Date().toISOString() });
+        }
+        const updatedAt = new Date().toISOString();
+        const { error: cloudError } = await supabaseClient.from('keyword_draw_user_states').upsert({ user_id: ownerId, state, updated_at: updatedAt }, { onConflict: 'user_id' });
+        if (cloudError) {
+          absenceStatus.textContent = `บันทึกสถานะไม่สำเร็จ: ${cloudError.message}`;
+          absenceStatus.classList.add('error'); markAbsentButton.disabled = false; return;
+        }
+        try { localStorage.setItem(`จับคำ.keyword-draw.v1:${ownerId}`, JSON.stringify({ state, updatedAt })); } catch {}
+        const { error } = await supabaseClient.rpc('save_keyword_draw_report', {
+          p_share_id: lastReport.share_id,
+          p_event_id: lastReport.event_id,
+          p_round_number: lastReport.round_number,
+          p_round_name: lastReport.round_name || '',
+          p_category: lastReport.category || state.contestantType || 'M',
+          p_contestant_count: lastReport.contestant_count || count,
+          p_writer_token: state.share.writerToken,
+          p_event_name: lastReport.event_name || '',
+          p_total_count: Number(lastReport.total_count || 0),
+          p_remaining_count: Number(lastReport.remaining_count || 0),
+          p_draws: buildReportDraws(state)
+        });
+        markAbsentButton.disabled = false;
+        if (error) {
+          absenceStatus.textContent = `บันทึกในระบบสุ่มแล้ว แต่ซิงก์ลิงก์ผลไม่สำเร็จ: ${error.message}`;
+          absenceStatus.classList.add('error'); return;
+        }
+        absenceOwnerState = state;
+        absenceStatus.textContent = `${type}${number} · ไม่มา (บันทึกและอัปเดตหน้าผลแล้ว)`;
+        absenceNumber.value = '';
+        renderAbsenceList({ ...lastReport, draws: buildReportDraws(state) });
+      }
+
+      function buildReportDraws(state) {
+        const rows = [];
+        const cursorByType = Object.create(null);
+        const appendDueAbsences = type => {
+          let next = (cursorByType[type] || 0) + 1;
+          while ((state.skippedNumbers || []).some(item => item.type === type && Number(item.number) === next)) {
+            const item = state.skippedNumbers.find(entry => entry.type === type && Number(entry.number) === next);
+            rows.push({ id: `absent-${type}-${next}`, text: '', drawnAt: item.markedAt || new Date().toISOString(), recipientId: `${type}${next}`, recipientType: type, recipientCount: state.contestantCount || 14, status: 'absent', timeUsedMs: null });
+            cursorByType[type] = next++;
+          }
+        };
+        [...new Set((state.skippedNumbers || []).map(item => item.type))].forEach(appendDueAbsences);
+        (state.used || []).forEach((word, index) => {
+          const type = word.recipientType || String(word.recipientId || '').match(/^([A-Z]+)\d+$/)?.[1] || state.contestantType || 'M';
+          const id = Number(String(word.recipientId || '').replace(/^[A-Z]+/, '')) || ((index % (state.contestantCount || 14)) + 1);
+          rows.push({ id: word.id, text: word.text, drawnAt: word.drawnAt, recipientId: word.recipientId || `${type}${id}`, recipientType: type, recipientCount: word.recipientCount || state.contestantCount || 14, status: 'drawn', timeUsedMs: Number.isFinite(word.timeUsedMs) ? word.timeUsedMs : null });
+          cursorByType[type] = Math.max(cursorByType[type] || 0, id);
+          appendDueAbsences(type);
+        });
+        (state.skippedNumbers || []).forEach(item => {
+          const id = `absent-${item.type}-${item.number}`;
+          if (!rows.some(row => row.id === id)) rows.push({ id, text: '', drawnAt: item.markedAt || null, recipientId: `${item.type}${item.number}`, recipientType: item.type, recipientCount: state.contestantCount || 14, status: 'pending_absence', timeUsedMs: null });
+        });
+        return rows;
+      }
+
+      function renderAbsenceList(report) {
+        absenceList.replaceChildren();
+        const rows = new Map();
+        (report.draws || []).filter(draw => draw.status === 'absent' || draw.status === 'pending_absence').forEach(draw => rows.set(draw.id, { draw, pending: draw.status === 'pending_absence' }));
+        (absenceOwnerState?.skippedNumbers || []).forEach(item => {
+          const id = `absent-${item.type}-${item.number}`;
+          if (!rows.has(id)) rows.set(id, { draw: { id, recipientId: `${item.type}${item.number}`, recipientType: item.type }, pending: true });
+        });
+        rows.forEach(({ draw, pending }) => {
+          const item = document.createElement('li');
+          item.className = 'round-history-item';
+          const label = document.createElement('span');
+          label.className = 'round-history-label';
+          label.textContent = `${draw.recipientId} · ไม่มา${pending ? ' · รอถึงคิว' : ''}`;
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'round-history-delete'; button.textContent = 'เปลี่ยนสถานะ';
+          button.disabled = !absenceOwnerState;
+          button.addEventListener('click', () => clearAbsentNumber(draw));
+          item.append(label, button); absenceList.append(item);
+        });
+      }
+
+      async function clearAbsentNumber(draw) {
+        if (!absenceOwnerState || !lastReport) return;
+        const type = draw.recipientType || String(draw.recipientId || '').replace(/[0-9]+$/, '');
+        const number = Number(String(draw.recipientId || '').replace(/^[A-Z]+/, ''));
+        const state = absenceOwnerState;
+        state.skippedNumbers = (state.skippedNumbers || []).filter(item => item.type !== type || Number(item.number) !== number);
+        const updatedAt = new Date().toISOString();
+        markAbsentButton.disabled = true;
+        const { error: stateError } = await supabaseClient.from('keyword_draw_user_states').upsert({ user_id: ownerId, state, updated_at: updatedAt }, { onConflict: 'user_id' });
+        if (stateError) {
+          absenceStatus.textContent = `แก้สถานะไม่สำเร็จ: ${stateError.message}`;
+          absenceStatus.classList.add('error'); markAbsentButton.disabled = false; return;
+        }
+        try { localStorage.setItem(`จับคำ.keyword-draw.v1:${ownerId}`, JSON.stringify({ state, updatedAt })); } catch {}
+        const { error } = await supabaseClient.rpc('save_keyword_draw_report', {
+          p_share_id: lastReport.share_id, p_event_id: lastReport.event_id,
+          p_round_number: lastReport.round_number, p_round_name: lastReport.round_name || '',
+          p_category: lastReport.category || state.contestantType,
+          p_contestant_count: lastReport.contestant_count || state.contestantCount,
+          p_writer_token: state.share.writerToken, p_event_name: lastReport.event_name || '',
+          p_total_count: Number(lastReport.total_count || 0),
+          p_remaining_count: Number(lastReport.remaining_count || 0), p_draws: buildReportDraws(state)
+        });
+        markAbsentButton.disabled = false;
+        if (error) {
+          absenceStatus.textContent = `บันทึกในระบบสุ่มแล้ว แต่ซิงก์หน้าผลไม่สำเร็จ: ${error.message}`;
+          absenceStatus.classList.add('error'); return;
+        }
+        absenceStatus.classList.remove('error');
+        absenceStatus.textContent = `${type}${number} · ลบสถานะไม่มาแล้ว`;
+        absenceOwnerState = state;
+        renderAbsenceList({ ...lastReport, draws: buildReportDraws(state) });
+      }
+
+      async function saveDrawSettingsFromResults() {
+        if (!ownerId || !ownerState || startNextRound.disabled) return;
+        const category = nextRoundType.value.trim().toUpperCase();
+        const count = Number(nextRoundCount.value);
+        if (!/^[A-Z]{1,4}$/.test(category)) {
+          nextRoundStatus.textContent = 'ประเภทต้องเป็นตัวอักษรภาษาอังกฤษ 1–4 ตัว';
+          nextRoundStatus.classList.add('error');
+          return;
+        }
+        if (!Number.isInteger(count) || count < 1 || count > 14) {
+          nextRoundStatus.textContent = 'จำนวนลำดับต้องอยู่ระหว่าง 1–14';
+          nextRoundStatus.classList.add('error');
+          return;
+        }
+        const { data: current, error: readError } = await supabaseClient.from('keyword_draw_user_states')
+          .select('state').eq('user_id', ownerId).maybeSingle();
+        if (readError || current?.state?.share?.shareId !== shareId) {
+          nextRoundStatus.textContent = 'ข้อมูลรอบเปลี่ยนไปแล้ว กรุณาโหลดหน้านี้ใหม่';
+          nextRoundStatus.classList.add('error');
+          return;
+        }
+        const state = current.state;
+        startNextRound.disabled = true;
+        nextRoundStatus.classList.remove('error');
+        nextRoundStatus.textContent = 'กำลังบันทึกการตั้งค่า…';
+        state.contestantType = category;
+        state.contestantCount = count;
+        if (state.share) {
+          state.share.contestantType = category;
+          state.share.contestantCount = count;
+        }
+        const updatedAt = new Date().toISOString();
+        const { error } = await supabaseClient.from('keyword_draw_user_states')
+          .upsert({ user_id: ownerId, state, updated_at: updatedAt }, { onConflict: 'user_id' });
+        if (error) {
+          startNextRound.disabled = false;
+          nextRoundStatus.textContent = `บันทึกไม่สำเร็จ: ${error.message}`;
+          nextRoundStatus.classList.add('error');
+          return;
+        }
+        try { localStorage.setItem(`จับคำ.keyword-draw.v1:${ownerId}`, JSON.stringify({ state, updatedAt })); } catch {}
+        const { error: reportError } = await supabaseClient.rpc('save_keyword_draw_report', {
+          p_share_id: state.share.shareId,
+          p_event_id: state.share.eventId,
+          p_round_number: state.share.roundNumber,
+          p_round_name: state.share.roundName || state.roundName || '',
+          p_category: category,
+          p_contestant_count: count,
+          p_writer_token: state.share.writerToken,
+          p_event_name: state.eventName || '',
+          p_total_count: (state.remaining || []).length + (state.used || []).length,
+          p_remaining_count: (state.remaining || []).length,
+          p_draws: buildReportDraws(state)
+        });
+        if (reportError) {
+          nextRoundStatus.textContent = `บันทึกค่าฝั่งระบบสุ่มแล้ว แต่ซิงก์ลิงก์ผลไม่สำเร็จ: ${reportError.message}`;
+          nextRoundStatus.classList.add('error');
+          startNextRound.disabled = false;
+          return;
+        }
+        ownerState = state;
+        nextRoundStatus.textContent = `บันทึกแล้ว · คำที่สุ่มต่อไปจะใช้ ${category}1–${category}${count}`;
+        startNextRound.disabled = false;
       }
 
       function renderRoundOptions(rounds) {
         roundSelect.replaceChildren();
-        rounds.forEach(round => {
+        const availableRounds = Array.isArray(rounds) ? rounds : [];
+        if (availableRounds.length < 2) {
+          const option = document.createElement('option');
+          option.value = '';
+          option.disabled = true;
+          option.selected = true;
+          option.textContent = availableRounds.length === 1 ? 'ยังไม่มีรอบที่ผ่านมา' : 'ประวัติรอบยังไม่พร้อม';
+          roundSelect.append(option);
+        }
+        availableRounds.forEach(round => {
           const option = document.createElement('option');
           option.value = round.share_id;
           option.textContent = `${round.round_name || `รอบที่ ${round.round_number}`} · ${round.category}1–${round.category}${round.contestant_count} · ${round.draw_count} คำ`;
           option.selected = round.share_id === shareId;
           roundSelect.append(option);
         });
-        roundSelect.disabled = rounds.length < 2;
+        roundSelect.disabled = availableRounds.length < 2;
       }
 
       async function loadReport(targetShareId = shareId) {
@@ -158,6 +464,31 @@
         return true;
       }
 
+      function connectReportChannel(topic, legacy = false) {
+        const channel = supabaseClient
+          .channel(topic, { config: { private: true } })
+          .on('broadcast', { event: 'INSERT' }, () => loadReport())
+          .on('broadcast', { event: 'UPDATE' }, () => loadReport());
+        reportChannel = channel;
+        channel.subscribe(channelStatus => {
+          if (channelStatus === 'SUBSCRIBED') {
+            status.textContent = `เชื่อมต่อแบบเรียลไทม์ · ${reportRoundLabel(lastReport)}`;
+            status.classList.remove('error');
+            loadReport();
+          } else if (channelStatus === 'CHANNEL_ERROR' || channelStatus === 'TIMED_OUT') {
+            if (!legacy && !legacyFallbackStarted && shareId) {
+              legacyFallbackStarted = true;
+              status.textContent = 'กำลังลองช่องเชื่อมต่อสำรอง…';
+              status.classList.remove('error');
+              supabaseClient.removeChannel(channel).finally(() => connectReportChannel(`keyword-draw:${shareId}`, true));
+            } else {
+              status.textContent = 'เชื่อมต่อสดไม่สำเร็จ · กำลังลองใหม่';
+              status.classList.add('error');
+            }
+          }
+        });
+      }
+
       if (!/^[0-9a-f-]{36}$/i.test(shareId || '')) {
         status.textContent = 'ลิงก์ดูผลไม่ถูกต้อง';
         status.classList.add('error');
@@ -165,20 +496,13 @@
         (async () => {
           if (!await loadReport()) return;
           await supabaseClient.realtime.setAuth();
-          reportChannel = supabaseClient
-            .channel(`keyword-event:${lastReport.event_id}`, { config: { private: true } })
-            .on('broadcast', { event: 'INSERT' }, () => loadReport())
-            .on('broadcast', { event: 'UPDATE' }, () => loadReport())
-            .subscribe(channelStatus => {
-              if (channelStatus === 'SUBSCRIBED') {
-                status.textContent = `เชื่อมต่อแบบเรียลไทม์ · ${lastReport.round_name || `รอบที่ ${lastReport.round_number}`}`;
-                status.classList.remove('error');
-                loadReport();
-              } else if (channelStatus === 'CHANNEL_ERROR' || channelStatus === 'TIMED_OUT') {
-                status.textContent = 'เชื่อมต่อสดไม่สำเร็จ · กำลังลองใหม่';
-                status.classList.add('error');
-              }
-            });
+          const eventId = lastReport?.event_id;
+          if (/^[0-9a-f-]{36}$/i.test(eventId || '')) {
+            connectReportChannel(`keyword-event:${eventId}`);
+          } else {
+            legacyFallbackStarted = true;
+            connectReportChannel(`keyword-draw:${shareId}`, true);
+          }
         })().catch(() => {
           status.textContent = 'เชื่อมต่อ Supabase Realtime ไม่สำเร็จ';
           status.classList.add('error');
@@ -186,6 +510,8 @@
       }
 
       roundSelect.addEventListener('change', () => loadReport(roundSelect.value));
+      startNextRound.addEventListener('click', saveDrawSettingsFromResults);
+      markAbsentButton.addEventListener('click', saveAbsentNumbers);
       orderSelect.addEventListener('change', () => {
         resultOrder = orderSelect.value === 'newest-first' ? 'newest-first' : 'oldest-first';
         try { localStorage.setItem(orderStorageKey, resultOrder); } catch {}
