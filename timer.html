@@ -179,10 +179,7 @@
       timer.stageDisplay.classList.toggle('expired', timer.expired);
       timer.stagePanel.classList.toggle('visible', timer.presentation !== 'hidden');
       timer.stageStatus.textContent = timer.running ? 'กำลังจับเวลา' : (timer.presentation === 'stopped' ? 'หยุดเวลาแล้ว · กดปุ่มอีกครั้งเพื่อซ่อน' : 'กดปุ่มลัดเพื่อเริ่มจับเวลา');
-      timer.toggle.textContent = timer.running ? 'หยุดและบันทึก' : (timer.presentation === 'stopped' ? 'ซ่อนเวลา' : (timer.finished ? 'เริ่มใหม่' : (timer.remaining < timer.duration ? 'เริ่มต่อ' : 'เริ่ม')));
-      const participantLocked = Boolean(pairedContestant) || timers.some(item => item.running);
-      timer.contestantType.disabled = participantLocked;
-      timer.contestantNumber.disabled = participantLocked || contestantSequenceComplete;
+      timer.toggle.textContent = timer.running ? 'หยุดเวลา' : (timer.presentation === 'stopped' ? 'ซ่อนเวลา' : (timer.finished ? 'เริ่มใหม่' : (timer.remaining < timer.duration ? 'เริ่มต่อ' : 'เริ่ม')));
     }
     function chime() {
       try {
@@ -206,48 +203,26 @@
       const remaining = timer.remaining - (performance.now() - timer.startedAt);
       if (remaining <= 0) {
         timer.remaining = 0; timer.running = false; timer.expired = true; timer.finished = true; timer.presentation = 'stopped';
-        cancelAnimationFrame(timer.frame); chime(); paint(timer); void saveResult(timer); return;
+        cancelAnimationFrame(timer.frame); chime(); paint(timer); return;
       }
       paint(timer); timer.frame = requestAnimationFrame(() => tick(timer));
     }
     function toggle(timer) {
       if (timer.running) {
         timer.remaining = Math.max(0, timer.remaining - (performance.now() - timer.startedAt));
-        timer.running = false; timer.finished = true; timer.presentation = 'stopped'; cancelAnimationFrame(timer.frame); chime(); paint(timer); void saveResult(timer); return;
+        timer.running = false; timer.finished = true; timer.presentation = 'stopped'; cancelAnimationFrame(timer.frame); chime(); paint(timer); return;
       }
       if (timer.presentation === 'stopped') {
         timer.presentation = 'hidden';
         if (timers.every(item => item.finished && item.presentation === 'hidden')) {
-          advanceContestant();
-          pairedContestant = null;
           timers.forEach(item => { item.expired = false; item.remaining = item.duration; paint(item); });
         } else paint(timer);
         return;
       }
-      const contestantType = timer.contestantType.value.trim().toUpperCase();
-      const contestantNumber = Number(timer.contestantNumber.value);
-      if (!/^[A-Z]{1,4}$/.test(contestantType) || !Number.isInteger(contestantNumber) || contestantNumber < 1 || contestantNumber > 99) {
-        timer.recordStatus.textContent = 'ข้อมูลรอบปัจจุบันยังไม่พร้อม · ลองโหลดหน้าใหม่'; return;
-      }
-      const selectedContestant=pairedContestant||{type:contestantType,number:contestantNumber};
-      if ((randomizerState?.skippedNumbers || []).some(item => item.type === selectedContestant.type && item.number === selectedContestant.number)) { timer.recordStatus.textContent = 'รายชื่อถัดไปถูกบันทึกว่าไม่มา · กำลังข้ามไปคนถัดไป'; advanceContestant(); pairedContestant=null; return; }
-      pairedContestant=selectedContestant;
-      timer.participantAtStart = {...pairedContestant};
       if (timer.finished || timer.remaining <= 0) { timer.remaining = timer.duration; timer.recordStatus.textContent = ''; timer.recordButton.hidden = true; }
       timer.finished = false; timer.presentation = 'visible';
       timer.expired = false; timer.running = true; timer.startedAt = performance.now();
       chime(); paint(timer); timer.frame = requestAnimationFrame(() => tick(timer));
-    }
-    function advanceContestant() {
-      const type=pairedContestant?.type||randomizerState?.contestantType||document.querySelector('#contestantType').value;
-      const count=randomizerState?.contestantCount||0;
-      const current=Number(document.querySelector('#contestantNumber').value);
-      const absent=new Set((randomizerState?.skippedNumbers||[]).filter(item=>item.type===type).map(item=>item.number));
-      const next=Array.from({length:count},(_,index)=>index+1).find(number=>number>current&&!absent.has(number));
-      const selector=document.querySelector('#contestantNumber');
-      if(next){selector.value=String(next);document.querySelector('#contestantSource').textContent=`หมายเลขถัดไป ${type}${next} · เรียงตามลำดับ`;
-      }else{contestantSequenceComplete=true;selector.replaceChildren();const option=document.createElement('option');option.value='';option.textContent='ครบรายชื่อรอบนี้แล้ว';selector.append(option);document.querySelector('#contestantSource').textContent=`จับเวลาครบรายชื่อประเภท ${type} แล้ว`;
-      }
     }
     function reset(timer) {
       timer.running = false; timer.expired = false; timer.finished = false; timer.remaining = timer.duration; timer.presentation = 'hidden';
@@ -255,41 +230,9 @@
       cancelAnimationFrame(timer.frame); paint(timer);
       if (!timers.some(item => item.finished || item.running)) { pairedContestant = null; timers.forEach(paint); }
     }
-    function elapsedLabel(milliseconds) {
-      const totalSeconds = Math.floor(milliseconds / 1000);
-      return `${Math.floor(totalSeconds / 60)} นาที ${String(totalSeconds % 60).padStart(2,'0')} วินาที`;
-    }
-    async function saveResult(timer) {
-      if (!timer.finished || timer.running || timer.saving) return;
-      const type = timer.participantAtStart?.type || timer.contestantType.value.trim().toUpperCase();
-      const number = timer.participantAtStart?.number || Number(timer.contestantNumber.value);
-      if (!/^[A-Z]{1,4}$/.test(type) || !Number.isInteger(number) || number < 1 || number > 99) {
-        timer.recordStatus.textContent = 'ข้อมูลรอบปัจจุบันยังไม่พร้อม · ลองโหลดหน้าใหม่';
-        timer.recordButton.hidden = false; return;
-      }
-      if (!shareId) {
-        timer.recordStatus.textContent = 'ลิงก์ผลยังไม่พร้อม · ตรวจสอบการตั้งค่า Supabase';
-        timer.recordButton.hidden = false; return;
-      }
-      timer.saving = true;
-      timer.recordButton.hidden = true;
-      const elapsedMs = Math.max(0, Math.round(timer.duration - timer.remaining));
-      const { error } = await db.from('keyword_timer_results').insert({
-        share_id: shareId, user_id: user.id, contestant_type: type,
-        contestant_number: number, timer_set: timer.index, elapsed_ms: elapsedMs,
-        duration_seconds: timer.duration / 1000
-      });
-      timer.saving = false;
-      if (error) {
-        timer.recordStatus.textContent = `บันทึกผลไม่สำเร็จ: ${error.message}`;
-        timer.recordButton.hidden = false; return;
-      }
-      timer.recordStatus.textContent = `บันทึกเวลาแล้ว · ใช้เวลา ${elapsedLabel(elapsedMs)}`;
-    }
     timers.forEach(timer => {
       timer.toggle.addEventListener('click', event => { toggle(timer); event.currentTarget.blur(); });
       timer.reset.addEventListener('click', event => { reset(timer); event.currentTarget.blur(); });
-      timer.recordButton.addEventListener('click', event => { void saveResult(timer); event.currentTarget.blur(); });
       timer.durationInput.addEventListener('change', () => {
         const seconds = Number(timer.durationInput.value);
         if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) { timer.durationInput.value = String(timer.duration / 1000); return; }
